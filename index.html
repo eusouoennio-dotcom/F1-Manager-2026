@@ -1322,9 +1322,9 @@ function mpConnect(mode) {
     ws.onopen=()=>ws.send(JSON.stringify({type:mode==='host'?'create':'join',name,room}));
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return;}
       if(m.type==='room'){MP.room=m.room;MP.players=m.players||[];MP.status='conectado';MP.role=m.role||'';MP.ready=false;render();}
-      else if(m.type==='state'){MP.players=m.players||[];MP.status='conectado';render();}
+      else if(m.type==='state'){MP.players=m.players||[];MP.ready=!!(MP.players.find(p=>p.name===MP.name)||{}).ready;MP.status='conectado';render();}
       else if(m.type==='error'){MP.error=m.message||'Não foi possível entrar na sala.';MP.status='erro';render();}
-      else if(m.type==='start'){MP.status='partida liberada';MP.players=m.players||[];render();}
+      else if(m.type==='start'){MP.status='ambos prontos — sala liberada';MP.players=m.players||[];MP.ready=!!(MP.players.find(p=>p.name===MP.name)||{}).ready;render();}
     };
     ws.onerror=()=>{MP.error='Não foi possível conectar. Abra o jogo pelo IP local do computador e confira se o servidor está iniciado.';MP.status='erro';render();};
     ws.onclose=()=>{if(MP.status!=='erro'){MP.status='desconectado';render();}};
