@@ -140,6 +140,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <div id="modal"></div>
 <div id="toast"></div>
 <noscript><p style="color:#fff;padding:20px">Este jogo precisa de JavaScript ativado.</p></noscript>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"><\/script>
 <script>
 'use strict';
 /* ===================== DADOS =====================
@@ -1255,7 +1256,7 @@ function transferPilot(teamId){
 }
 
 /* ===================== INTERFACE ===================== */
-let CFG = { speed: 2, autosave: true }; let MP = { socket:null, room:'', name:'Jogador', role:'', players:[], status:'desconectado', ready:false, error:'' };
+let CFG = { speed: 2, autosave: true }; let MP = { peer:null, conn:null, room:'', name:'Jogador', role:'', players:[], status:'desconectado', ready:false, error:'', chat:[] };
 let U = { scr: 'menu', tab: {}, nc: { slot: 1, mode: 'official', diff: 'normal', custom: { rival: 0, cost: 1, board: 0, aidev: 1 }, team: null } }; let RUN = null;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -1309,37 +1310,80 @@ const MENU_ART = `<svg class="bg" viewBox="0 0 1600 900" preserveAspectRatio="xM
 <rect width="1600" height="900" fill="url(#fade)"/></svg>`;
 function slotSummary(i) { const r = readSlot(i); if (r.empty) return { empty: true }; if (r.bad) return { bad: true, msg: r.msg }; const g = r.g, t = g.teams[g.teamId]; return { name: g.mode==='drivercareer'&&g.playerDriverId&&g.drivers[g.playerDriverId]?g.drivers[g.playerDriverId].name+' — '+t.short:t.name, year: g.year, round: g.round + 1, money: g.money, when: g.savedAt, mode: g.mode, col: t.col }; }
 
+function mpDisconnect(){
+  try{if(MP.conn){MP.conn.close();}if(MP.peer){MP.peer.destroy();}}catch(e){}
+  MP.peer=null;MP.conn=null;MP.room='';MP.players=[];MP.ready=false;MP.role='';MP.status='desconectado';
+}
+function mpSend(payload){
+  if(MP.conn&&MP.conn.open){MP.conn.send(payload);return true;}
+  return false;
+}
+function mpOnData(m){
+  if(!m||typeof m!=='object')return;
+  if(m.type==='hello'){
+    MP.players=[{name:MP.name,ready:MP.ready},{name:String(m.name||'Oponente').slice(0,20),ready:!!m.ready}];
+    MP.status='conectado';mpSend({type:'hello_ack',name:MP.name,ready:MP.ready});render();
+  }else if(m.type==='hello_ack'){
+    MP.players=[{name:MP.name,ready:MP.ready},{name:String(m.name||'Oponente').slice(0,20),ready:!!m.ready}];
+    MP.status='conectado';render();
+  }else if(m.type==='ready'){
+    const p=MP.players.find(x=>x.name!==MP.name);if(p)p.ready=!!m.ready;render();
+  }else if(m.type==='chat'){
+    MP.chat.push({name:String(m.name||'Oponente').slice(0,20),text:String(m.text||'').slice(0,240)});
+    MP.chat=MP.chat.slice(-40);render();
+  }else if(m.type==='ping'){
+    mpSend({type:'pong',at:m.at});
+  }else if(m.type==='pong'){
+    MP.latency=Math.max(0,Date.now()-Number(m.at||Date.now()));render();
+  }
+}
+function mpBindConnection(conn){
+  MP.conn=conn;
+  conn.on('open',()=>{
+    MP.status='conectado';MP.error='';
+    mpSend({type:'hello',name:MP.name,ready:MP.ready});
+    MP.players=[{name:MP.name,ready:MP.ready}];render();
+  });
+  conn.on('data',mpOnData);
+  conn.on('close',()=>{MP.conn=null;MP.status='conexão encerrada';MP.players=[];render();});
+  conn.on('error',e=>{MP.error='Falha na conexão P2P: '+(e&&e.message?e.message:'erro de rede');MP.status='erro';render();});
+}
 function mpConnect(mode) {
-  const name=(document.getElementById('mpName')?.value||'Jogador').trim().slice(0,20)||'Jogador';
-  const room=(document.getElementById('mpRoom')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
-  if(mode==='join'&&room.length!==6){MP.error='Digite o código de 6 caracteres da sala.';render();return;}
-  if(!window.WebSocket){MP.error='Este navegador não oferece WebSocket.';render();return;}
-  if(MP.socket)MP.socket.close();
-  MP.name=name;MP.status='conectando';MP.error='';MP.ready=false;MP.players=[];render();
-  const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+location.host;
-  try {
-    const ws=new WebSocket(wsUrl);MP.socket=ws;
-    ws.onopen=()=>ws.send(JSON.stringify({type:mode==='host'?'create':'join',name,room}));
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return;}
-      if(m.type==='room'){MP.room=m.room;MP.players=m.players||[];MP.status='conectado';MP.role=m.role||'';MP.ready=false;render();}
-      else if(m.type==='state'){MP.players=m.players||[];MP.ready=!!(MP.players.find(p=>p.name===MP.name)||{}).ready;MP.status='conectado';render();}
-      else if(m.type==='error'){MP.error=m.message||'Não foi possível entrar na sala.';MP.status='erro';render();}
-      else if(m.type==='start'){MP.status='ambos prontos — sala liberada';MP.players=m.players||[];MP.ready=!!(MP.players.find(p=>p.name===MP.name)||{}).ready;render();}
-    };
-    ws.onerror=()=>{MP.error='Não foi possível conectar. Abra o jogo pelo IP local do computador e confira se o servidor está iniciado.';MP.status='erro';render();};
-    ws.onclose=()=>{if(MP.status!=='erro'){MP.status='desconectado';render();}};
-  }catch(e){MP.error='Falha ao abrir a conexão.';MP.status='erro';render();}
+  const name=(document.getElementById('mpName')?.value||MP.name||'Jogador').trim().slice(0,20)||'Jogador';
+  const roomInput=(document.getElementById('mpRoom')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+  if(mode==='join'&&roomInput.length!==6){MP.error='Digite o código de 6 caracteres da sala.';render();return;}
+  if(!window.Peer){MP.error='A biblioteca de conexão não carregou. Confira a internet e atualize a página.';render();return;}
+  mpDisconnect();MP.name=name;MP.status='iniciando conexão P2P';MP.error='';MP.chat=[];MP.latency=null;render();
+  try{
+    if(mode==='host'){
+      const room=Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'A');
+      MP.room=room;MP.role='host';
+      const peer=new Peer('f1m26-'+room.toLowerCase(),{debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
+      MP.peer=peer;
+      peer.on('open',()=>{MP.status='sala criada — aguardando o outro jogador';render();});
+      peer.on('connection',conn=>{if(MP.conn){conn.close();return;}mpBindConnection(conn);});
+      peer.on('error',e=>{MP.error=e.type==='unavailable-id'?'Esse código já está em uso. Crie outra sala.':'Não foi possível abrir a sala: '+(e.message||e.type);MP.status='erro';render();});
+    }else{
+      MP.room=roomInput;MP.role='guest';
+      const peer=new Peer(undefined,{debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
+      MP.peer=peer;
+      peer.on('open',()=>{MP.status='localizando a sala';const conn=peer.connect('f1m26-'+roomInput.toLowerCase(),{reliable:true});mpBindConnection(conn);});
+      peer.on('error',e=>{MP.error='Não foi possível conectar à sala. Confira o código e tente novamente. ('+(e.type||'rede')+')';MP.status='erro';render();});
+    }
+  }catch(e){MP.error='Falha ao iniciar conexão P2P: '+e.message;MP.status='erro';render();}
 }
 function mpScreen(){
- return `<div class="wiz"><div class="row"><h1>Multiplayer local</h1><span class="sp"></span><button class="btn" data-a="menu">Voltar</button></div>
- <p class="muted">Jogue com outra pessoa conectada à mesma rede Wi-Fi. O computador precisa estar executando o servidor local.</p>
+ return `<div class="wiz"><div class="row"><h1>Multiplayer P2P</h1><span class="sp"></span><button class="btn" data-a="menu">Voltar</button></div>
+ <p class="muted">Conexão direta entre os dois dispositivos. Nenhum computador precisa atuar como servidor. Um serviço público de sinalização ajuda apenas a localizar os jogadores; os dados seguem pelo canal P2P.</p>
  ${MP.error?'<div class="note bad">'+esc(MP.error)+'</div>':''}
- <div class="grid g2 mt"><div class="card"><h3>Criar sala</h3><label class="small muted">Seu nome</label><input id="mpName" type="text" maxlength="20" value="${esc(MP.name)}" placeholder="Seu nome"><p><button class="btn pri" data-a="mpConnect" data-mode="host">Criar sala</button></p></div>
- <div class="card"><h3>Entrar em uma sala</h3><label class="small muted">Código da sala</label><input id="mpRoom" type="text" maxlength="6" placeholder="ABC123"><p><button class="btn pri" data-a="mpConnect" data-mode="join">Entrar</button></p></div></div>
- <div class="card mt"><h3>Estado da conexão</h3><p><b>${esc(MP.status)}</b></p>${MP.room?'<p>Código da sala: <b style="font-size:22px;letter-spacing:3px">'+esc(MP.room)+'</b></p>':''}
- ${MP.players.length?'<div class="inbox">'+MP.players.map(p=>'<div>'+esc(p.name)+' — '+(p.ready?'Pronto':'Aguardando')+'</div>').join('')+'</div>':'<p class="muted small">Nenhuma sala conectada.</p>'}
- ${MP.room?'<div class="row mt"><button class="btn pri" data-a="mpReady">'+(MP.ready?'Cancelar pronto':'Estou pronto')+'</button><button class="btn" data-a="mpLeave">Sair da sala</button></div>':''}
- <p class="note">Nesta primeira etapa, a sala e a presença dos jogadores são sincronizadas. A integração das equipes, temporadas e simulação de corrida multiplayer será construída depois, sem alterar o modo carreira individual.</p></div></div>`;
+ <div class="grid g2 mt"><div class="card"><h3>Criar sala</h3><label class="small muted">Seu nome</label><input id="mpName" type="text" maxlength="20" value="${esc(MP.name)}" placeholder="Seu nome"><p><button class="btn pri" data-a="mpConnect" data-mode="host">Criar sala P2P</button></p></div>
+ <div class="card"><h3>Entrar em uma sala</h3><label class="small muted">Código da sala</label><input id="mpRoom" type="text" maxlength="6" placeholder="ABC123" style="text-transform:uppercase"><p><button class="btn pri" data-a="mpConnect" data-mode="join">Conectar</button></p></div></div>
+ <div class="card mt"><h3>Estado da conexão</h3><p><b>${esc(MP.status)}</b></p>${MP.room?'<p>Código da sala: <b style="font-size:24px;letter-spacing:4px">'+esc(MP.room)+'</b> <button class="btn sm" data-a="mpCopyRoom">Copiar código</button></p>':''}
+ ${MP.players.length?'<div class="inbox">'+MP.players.map(p=>'<div>'+esc(p.name)+' — '+(p.ready?'Pronto':'Conectado')+'</div>').join('')+'</div>':'<p class="muted small">Aguardando conexão.</p>'}
+ ${MP.conn&&MP.conn.open?'<div class="row mt"><button class="btn pri" data-a="mpReady">'+(MP.ready?'Cancelar pronto':'Estou pronto')+'</button><button class="btn" data-a="mpPing">Testar latência</button><span class="small muted">'+(MP.latency==null?'':MP.latency+' ms')+'</span><button class="btn" data-a="mpLeave">Sair da sala</button></div>':'${MP.room?'<button class="btn mt" data-a="mpLeave">Cancelar</button>':''}'}
+ </div>
+ <div class="card mt"><h3>Chat da sala</h3><div class="inbox" style="min-height:70px;max-height:180px;overflow:auto">${MP.chat.length?MP.chat.map(m=>'<div><b>'+esc(m.name)+':</b> '+esc(m.text)+'</div>').join(''):'<span class="muted small">As mensagens aparecerão aqui quando houver conexão.</span>'}</div><div class="row mt"><input id="mpChatText" maxlength="240" placeholder="Digite uma mensagem..." style="flex:1" ${MP.conn&&MP.conn.open?'':'disabled'}><button class="btn pri" data-a="mpChat" ${MP.conn&&MP.conn.open?'':'disabled'}>Enviar</button></div></div>
+ <p class="note">Esta etapa implementa criação de sala, conexão direta, presença, pronto, chat e teste de latência. A sincronização completa das carreiras e das corridas ainda precisa ser integrada depois desta conexão básica.</p></div>`;
 }
 
 const MENUS = {
@@ -1350,7 +1394,7 @@ const MENUS = {
     <button class="mbtn" data-a="ncStart">Nova Carreira de Equipe<small>Assuma uma escuderia oficial ou crie sua equipe no MyTeam</small></button>
     <button class="mbtn" data-a="pcStart">Carreira de Piloto<small>Crie seu piloto ou escolha um nome real do grid</small></button>
     <button class="mbtn" data-a="slots" ${any ? '' : 'disabled'}>Continuar Carreira<small>${any ? 'Carregar um dos espaços de salvamento' : 'Nenhuma carreira salva'}</small></button>
-    <button class="mbtn" data-a="mpOpen">Multiplayer local<small>Crie ou entre em uma sala pela mesma rede Wi-Fi</small></button>
+    <button class="mbtn" data-a="mpOpen">Multiplayer online P2P<small>Conecte dois dispositivos sem servidor no computador</small></button>
     <button class="mbtn" data-a="settings">Configurações<small>Velocidade padrão, salvamento automático e dados</small></button></div>
     <div class="foot">Projeto independente de fãs, sem vínculo com a Formula 1, a FIA, as equipes ou a Frontier Developments. Nomes reais usados apenas como referência esportiva; atributos, valores e traçados são estimativas do jogo.</div></div>`;
   },
@@ -1723,8 +1767,11 @@ function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); comple
 const A = {
   mpOpen() { U.scr='multiplayer'; MP.error=''; render(); },
   mpConnect(d) { mpConnect(d.mode); },
-  mpReady() { if(MP.socket&&MP.socket.readyState===1) MP.socket.send(JSON.stringify({type:'ready',ready:!MP.ready})); },
-  mpLeave() { if(MP.socket&&MP.socket.readyState===1) MP.socket.send(JSON.stringify({type:'leave'})); if(MP.socket)MP.socket.close(); MP.socket=null; MP.room='';MP.players=[];MP.ready=false;MP.status='desconectado';render(); },
+  mpReady() { MP.ready=!MP.ready;mpSend({type:'ready',ready:MP.ready});const own=MP.players.find(p=>p.name===MP.name);if(own)own.ready=MP.ready;render(); },
+  mpLeave() { mpDisconnect();MP.error='';render(); },
+  mpCopyRoom() { if(MP.room&&navigator.clipboard)navigator.clipboard.writeText(MP.room).then(()=>toast('Código copiado.','ok')).catch(()=>toast('Copie o código exibido.','bad')); },
+  mpChat() { const el=$('#mpChatText'),v=(el&&el.value||'').trim().slice(0,240);if(!v)return;if(!mpSend({type:'chat',name:MP.name,text:v})){toast('A sala ainda não está conectada.','bad');return;}MP.chat.push({name:MP.name,text:v});MP.chat=MP.chat.slice(-40);render(); },
+  mpPing() { if(!mpSend({type:'ping',at:Date.now()}))toast('Conecte-se primeiro.','bad'); }
   close() { closeModal(); }, copyPremiumPix() { const k='8699812713'; if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(k).then(()=>toast('Chave PIX copiada.','ok')).catch(()=>toast('Não foi possível copiar.','bad'));}else{toast('Copie a chave PIX: 86 9981-2713','info');} }, menu() { if (G && G.draft) G = null; U.scr = 'menu'; render(); }, slots() { go('slots'); }, settings() { U.prev = 'menu'; go('settings'); }, settingsIn() { go('settings'); }, back() { go('save'); },
   nav(d) { go(d.v); }, tab(d) { U.tab[d.k] = d.v; render(); },
   ncStart() { if (G && G.draft) G = null; U.scr = 'nc1'; render(); window.scrollTo(0, 0); },
