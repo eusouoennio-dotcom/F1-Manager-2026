@@ -1955,7 +1955,7 @@ document.addEventListener('input', e => { const el = e.target; if (el.dataset &&
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').classList.contains('on') && !(G && G.seasonMsg)) closeModal(); if (RUN && e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); A.spd({ v: RUN.speed ? 0 : (CFG.speed || 1) }); } });
 window.addEventListener('error', e => { try { toast('Erro inesperado: ' + (e.message || 'desconhecido'), 'bad'); } catch (x) { } });
 loadCfg();
-if(ACCESS_MODE==='multiplayer'){const savedMP=mpReadSession();if(savedMP){MP.room=savedMP.room;MP.role=savedMP.role;MP.phase='lobby';MP.season=savedMP.season;MP.mode=savedMP.mode;MP.teams=savedMP.teams||{};MP.confirmed=savedMP.confirmed||{};MP.championship=savedMP.championship||null;if(MP.season)applySeason(MP.season);}}
+if(ACCESS_MODE==='multiplayer'){const savedMP=mpReadSession();if(savedMP){MP.room=savedMP.room;MP.role=savedMP.role;MP.phase='lobby';MP.season=savedMP.season;MP.mode=savedMP.mode;MP.teams=savedMP.teams||{};MP.confirmed=savedMP.confirmed||{};MP.championship=savedMP.championship||null;if(MP.season)applySeason(MP.season);const savedCareer=readSlot(1);if(savedCareer.g&&savedCareer.g.mpCareer&&savedCareer.g.mpRoom===MP.room&&savedCareer.g.teamId===MP.teams[MP.role]){G=savedCareer.g;ensureRegulation();if(!G.calendarEra)G.calendarEra=G.year;applySeason(G.year||MP.season,G.calendarEra);}}}
 if (ACCESS_MODE === 'multiplayer') U.scr = 'multiplayer';
 else U.scr = 'menu';
 render();
