@@ -1334,7 +1334,7 @@ function mpSendSessionState(){
   if(MP.role==='host')mpSend({type:'session_state',state:{room:MP.room,phase:MP.phase,season:MP.season,mode:MP.mode,teams:MP.teams,confirmed:MP.confirmed,championship:MP.championship}});
 }
 function mpBothReady(){return MP.players.length===2&&MP.players.every(p=>!!p.ready);}
-function mpCheckReady(){const next=mpBothReady()?(MP.phase==='lobby'?'seasons':MP.phase):'lobby';if(MP.phase!==next){MP.phase=next;if(next==='lobby'){MP.season=null;MP.mode=null;MP.teams={};MP.confirmed={};}if(MP.role==='host')mpSend({type:'phase',phase:next});render();}}
+function mpCheckReady(){const next=mpBothReady()?(MP.phase==='lobby'?'seasons':MP.phase):'lobby';if(MP.phase!==next){MP.phase=next;if(next==='lobby'){MP.season=null;MP.mode=null;MP.teams={};MP.confirmed={};}mpSaveSession();if(MP.role==='host')mpSend({type:'phase',phase:next});render();}}
 function mpOnData(m){
   if(!m||typeof m!=='object')return;
   if(m.type==='hello'){
@@ -1346,16 +1346,16 @@ function mpOnData(m){
   }else if(m.type==='ready'){
     const p=MP.players.find(x=>x.name!==MP.name);if(p)p.ready=!!m.ready;mpCheckReady();render();
   }else if(m.type==='phase'){
-    MP.phase=['seasons','mode','teams','setup'].includes(m.phase)?m.phase:'lobby';if(MP.phase==='lobby'){MP.season=null;MP.mode=null;MP.teams={};MP.confirmed={};}render();
+    MP.phase=['seasons','mode','teams','setup'].includes(m.phase)?m.phase:'lobby';if(MP.phase==='lobby'){MP.season=null;MP.mode=null;MP.teams={};MP.confirmed={};}mpSaveSession();render();
   }else if(m.type==='season'){
-    const year=Number(m.year);if(year===2014||year===2021)return;MP.season=[2026,2012].includes(year)?year:null;if(MP.season){applySeason(MP.season);MP.championship=null;MP.phase='mode';}render();
+    const year=Number(m.year);if(year===2014||year===2021)return;MP.season=[2026,2012].includes(year)?year:null;if(MP.season){applySeason(MP.season);MP.championship=null;MP.phase='mode';}mpSaveSession();render();
   }else if(m.type==='mode'){
-    MP.mode=['official','myteam','drivercareer'].includes(m.mode)?m.mode:null;if(MP.mode)MP.phase='teams';render();
+    MP.mode=m.mode==='official'?'official':null;if(MP.mode)MP.phase='teams';mpSaveSession();render();
   }else if(m.type==='team'){
     if(TEAMS.some(t=>t.id===m.team)&&['host','guest'].includes(m.player)&&m.player!==(MP.role==='host'?'host':'guest')){const own=MP.teams[MP.role];if(!own||own!==m.team){MP.teams[m.player]=m.team;MP.confirmed={};mpSaveSession();render();}}
-  }else if(m.type==='team_confirm'){const expected=MP.role==='host'?'guest':'host';if(m.player===expected){MP.confirmed[expected]=true;if(MP.confirmed.host&&MP.confirmed.guest){MP.phase='setup';if(MP.role==='host')mpSend({type:'team_phase',phase:'setup'});}render();}}
+  }else if(m.type==='team_confirm'){const expected=MP.role==='host'?'guest':'host';if(m.player===expected&&MP.teams.host&&MP.teams.guest&&MP.teams.host!==MP.teams.guest){MP.confirmed[expected]=true;if(MP.confirmed.host&&MP.confirmed.guest){MP.phase='setup';if(MP.role==='host')mpSend({type:'team_phase',phase:'setup'});}mpSaveSession();render();}}
   else if(m.type==='team_phase'){
-    MP.phase=m.phase==='setup'?'setup':'teams';render();
+    MP.phase=m.phase==='setup'?'setup':'teams';mpSaveSession();render();
   }else if(m.type==='session_state'){
     if(MP.role==='guest'&&m.state&&m.state.room===MP.room){
       const x=m.state;
