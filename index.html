@@ -1341,7 +1341,7 @@ function mpOnData(m){
   }else if(m.type==='team'){
     if(TEAMS.some(t=>t.id===m.team)&&['host','guest'].includes(m.player)&&m.player!==(MP.role==='host'?'host':'guest')){MP.teams[m.player]=m.team;MP.confirmed={};render();}
   }else if(m.type==='team_confirm_reset'){MP.confirmed={};render();
-  }else if(m.type==='team_confirm'){const expected=MP.role==='host'?'guest':'host';if(m.player===expected){MP.confirmed[expected]=true;if(MP.confirmed.host&&MP.confirmed.guest){MP.phase='setup';if(MP.role==='host')mpSend({type:'team_phase',phase:'setup'});}render();}
+  }else if(m.type==='team_confirm'){const expected=MP.role==='host'?'guest':'host';if(m.player===expected){MP.confirmed[expected]=true;if(MP.confirmed.host&&MP.confirmed.guest){MP.phase='setup';if(MP.role==='host')mpSend({type:'team_phase',phase:'setup'});}render();}}
   else if(m.type==='team_phase'){
     MP.phase=m.phase==='setup'?'setup':'teams';render();
   }else if(m.type==='chat'){
