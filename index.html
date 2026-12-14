@@ -1352,7 +1352,7 @@ function mpOnData(m){
   }else if(m.type==='mode'){
     MP.mode=['official','myteam','drivercareer'].includes(m.mode)?m.mode:null;if(MP.mode)MP.phase='teams';render();
   }else if(m.type==='team'){
-    if(TEAMS.some(t=>t.id===m.team)&&['host','guest'].includes(m.player)&&m.player!==(MP.role==='host'?'host':'guest')){MP.teams[m.player]=m.team;MP.confirmed={};render();}
+    if(TEAMS.some(t=>t.id===m.team)&&['host','guest'].includes(m.player)&&m.player!==(MP.role==='host'?'host':'guest')){const own=MP.teams[MP.role];if(!own||own!==m.team){MP.teams[m.player]=m.team;MP.confirmed={};mpSaveSession();render();}}
   }else if(m.type==='team_confirm'){const expected=MP.role==='host'?'guest':'host';if(m.player===expected){MP.confirmed[expected]=true;if(MP.confirmed.host&&MP.confirmed.guest){MP.phase='setup';if(MP.role==='host')mpSend({type:'team_phase',phase:'setup'});}render();}}
   else if(m.type==='team_phase'){
     MP.phase=m.phase==='setup'?'setup':'teams';render();
@@ -1413,7 +1413,7 @@ function mpConnect(mode) {
       peer.on('connection',conn=>{if(MP.conn){conn.close();return;}mpBindConnection(conn);});
       peer.on('error',e=>{MP.error=e.type==='unavailable-id'?'Esse código já está em uso. Crie outra sala.':'Não foi possível abrir a sala: '+(e.message||e.type);MP.status='erro';render();});
     }else{
-      MP.room=roomInput;MP.role='guest';mpSaveSession();
+      MP.room=roomInput;MP.role='guest';if(savedMP&&savedMP.role==='guest'&&savedMP.room===roomInput){MP.phase=savedMP.phase;MP.season=savedMP.season;MP.mode=savedMP.mode;MP.teams=savedMP.teams||{};MP.confirmed=savedMP.confirmed||{};MP.championship=savedMP.championship||null;if(MP.season)applySeason(MP.season);}mpSaveSession();
       const peer=new Peer(undefined,{debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
       MP.peer=peer;
       peer.on('open',()=>{MP.status='localizando a sala';const conn=peer.connect('f1m26-'+roomInput.toLowerCase(),{reliable:true});mpBindConnection(conn);});
