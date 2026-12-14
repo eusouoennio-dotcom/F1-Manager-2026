@@ -1771,7 +1771,7 @@ const A = {
   mpLeave() { mpDisconnect();MP.error='';render(); },
   mpCopyRoom() { if(MP.room&&navigator.clipboard)navigator.clipboard.writeText(MP.room).then(()=>toast('Código copiado.','ok')).catch(()=>toast('Copie o código exibido.','bad')); },
   mpChat() { const el=$('#mpChatText'),v=(el&&el.value||'').trim().slice(0,240);if(!v)return;if(!mpSend({type:'chat',name:MP.name,text:v})){toast('A sala ainda não está conectada.','bad');return;}MP.chat.push({name:MP.name,text:v});MP.chat=MP.chat.slice(-40);render(); },
-  mpPing() { if(!mpSend({type:'ping',at:Date.now()}))toast('Conecte-se primeiro.','bad'); }
+  mpPing() { if(!mpSend({type:'ping',at:Date.now()}))toast('Conecte-se primeiro.','bad'); },
   close() { closeModal(); }, copyPremiumPix() { const k='8699812713'; if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(k).then(()=>toast('Chave PIX copiada.','ok')).catch(()=>toast('Não foi possível copiar.','bad'));}else{toast('Copie a chave PIX: 86 9981-2713','info');} }, menu() { if (G && G.draft) G = null; U.scr = 'menu'; render(); }, slots() { go('slots'); }, settings() { U.prev = 'menu'; go('settings'); }, settingsIn() { go('settings'); }, back() { go('save'); },
   nav(d) { go(d.v); }, tab(d) { U.tab[d.k] = d.v; render(); },
   ncStart() { if (G && G.draft) G = null; U.scr = 'nc1'; render(); window.scrollTo(0, 0); },
