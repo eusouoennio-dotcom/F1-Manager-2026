@@ -1316,9 +1316,22 @@ function mpDisconnect(){
   try{if(MP.conn){MP.conn.close();}if(MP.peer){MP.peer.destroy();}}catch(e){}
   MP.peer=null;MP.conn=null;MP.room='';MP.players=[];MP.ready=false;MP.role='';MP.status='desconectado';MP.phase='lobby';MP.season=null;
 }
+const MP_SAVE_KEY='f1m26_multiplayer_session_v1';
+function mpSaveSession(){
+  if(!MP.room||!MP.role)return;
+  try{Store.set(MP_SAVE_KEY,JSON.stringify({room:MP.room,role:MP.role,phase:MP.phase,season:MP.season,mode:MP.mode,teams:MP.teams,confirmed:MP.confirmed,championship:MP.championship}));}
+  catch(e){toast('Não foi possível salvar a sessão Multiplayer neste aparelho.','bad');}
+}
+function mpReadSession(){
+  try{const raw=Store.get(MP_SAVE_KEY);if(!raw)return null;const x=JSON.parse(raw);if(!x||typeof x.room!=='string'||!/^[A-Z0-9]{6}$/.test(x.room)||!['host','guest'].includes(x.role))return null;return x;}
+  catch(e){return null;}
+}
 function mpSend(payload){
   if(MP.conn&&MP.conn.open){MP.conn.send(payload);return true;}
   return false;
+}
+function mpSendSessionState(){
+  if(MP.role==='host')mpSend({type:'session_state',state:{room:MP.room,phase:MP.phase,season:MP.season,mode:MP.mode,teams:MP.teams,confirmed:MP.confirmed,championship:MP.championship}});
 }
 function mpBothReady(){return MP.players.length===2&&MP.players.every(p=>!!p.ready);}
 function mpCheckReady(){const next=mpBothReady()?(MP.phase==='lobby'?'seasons':MP.phase):'lobby';if(MP.phase!==next){MP.phase=next;if(next==='lobby'){MP.season=null;MP.mode=null;MP.teams={};MP.confirmed={};}if(MP.role==='host')mpSend({type:'phase',phase:next});render();}}
@@ -1343,8 +1356,20 @@ function mpOnData(m){
   }else if(m.type==='team_confirm'){const expected=MP.role==='host'?'guest':'host';if(m.player===expected){MP.confirmed[expected]=true;if(MP.confirmed.host&&MP.confirmed.guest){MP.phase='setup';if(MP.role==='host')mpSend({type:'team_phase',phase:'setup'});}render();}}
   else if(m.type==='team_phase'){
     MP.phase=m.phase==='setup'?'setup':'teams';render();
+  }else if(m.type==='session_state'){
+    if(MP.role==='guest'&&m.state&&m.state.room===MP.room){
+      const x=m.state;
+      MP.phase=['lobby','seasons','mode','teams','setup'].includes(x.phase)?x.phase:'lobby';
+      MP.season=[2026,2012].includes(Number(x.season))?Number(x.season):null;
+      MP.mode=x.mode==='official'?'official':null;
+      MP.teams=x.teams&&typeof x.teams==='object'?{host:x.teams.host||null,guest:x.teams.guest||null}:{};
+      MP.confirmed=x.confirmed&&typeof x.confirmed==='object'?{host:!!x.confirmed.host,guest:!!x.confirmed.guest}:{};
+      if(MP.season)applySeason(MP.season);
+      MP.championship=MP.season&&x.championship?mpNormalizeChampionship(x.championship):null;
+      mpSaveSession();render();
+    }
   }else if(m.type==='championship'){
-    if(MP.role==='guest'&&MP.phase==='setup'&&MP.mode==='official'){const next=mpNormalizeChampionship(m.data);if(next){MP.championship=next;render();}}
+    if(MP.role==='guest'&&MP.phase==='setup'&&MP.mode==='official'){const next=mpNormalizeChampionship(m.data);if(next){MP.championship=next;mpSaveSession();render();}}
   }else if(m.type==='career_start'){
     if(MP.role==='guest'&&MP.phase==='setup'&&Number(m.season)===Number(MP.season)&&m.team===MP.teams.guest){if(mpStartLocalManagerCareer(m.team)){toast('Sua carreira de equipe foi preparada. Abra o gerenciamento para continuar.','ok');render();}}
   }else if(m.type==='chat'){
@@ -1361,6 +1386,7 @@ function mpBindConnection(conn){
   conn.on('open',()=>{
     MP.status='conectado';MP.error='';
     mpSend({type:'hello',name:MP.name,ready:MP.ready});
+    if(MP.role==='host')mpSendSessionState();
     MP.players=[{name:MP.name,ready:MP.ready}];render();
   });
   conn.on('data',mpOnData);
@@ -1372,18 +1398,22 @@ function mpConnect(mode) {
   const roomInput=(document.getElementById('mpRoom')?.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
   if(mode==='join'&&roomInput.length!==6){MP.error='Digite o código de 6 caracteres da sala.';render();return;}
   if(!window.Peer){MP.error='A biblioteca de conexão não carregou. Confira a internet e atualize a página.';render();return;}
-  mpDisconnect();MP.name=name;MP.status='iniciando conexão P2P';MP.error='';MP.chat=[];MP.latency=null;render();
+  const savedMP=mpReadSession();
+  mpDisconnect();MP.name=name;MP.status='iniciando conexão P2P';MP.error='';MP.chat=[];MP.latency=null;
   try{
     if(mode==='host'){
-      const room=Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'A');
-      MP.room=room;MP.role='host';
+      const resume=!!(savedMP&&savedMP.role==='host');
+      const room=resume?savedMP.room:Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'A');
+      if(resume){MP.room=room;MP.role='host';MP.phase=savedMP.phase;MP.season=savedMP.season;MP.mode=savedMP.mode;MP.teams=savedMP.teams||{};MP.confirmed=savedMP.confirmed||{};MP.championship=savedMP.championship||null;if(MP.season)applySeason(MP.season);}
+      else{MP.room=room;MP.role='host';MP.phase='lobby';MP.season=null;MP.mode=null;MP.teams={};MP.confirmed={};MP.championship=null;}
+      mpSaveSession();render();
       const peer=new Peer('f1m26-'+room.toLowerCase(),{debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
       MP.peer=peer;
       peer.on('open',()=>{MP.status='sala criada — aguardando o outro jogador';render();});
       peer.on('connection',conn=>{if(MP.conn){conn.close();return;}mpBindConnection(conn);});
       peer.on('error',e=>{MP.error=e.type==='unavailable-id'?'Esse código já está em uso. Crie outra sala.':'Não foi possível abrir a sala: '+(e.message||e.type);MP.status='erro';render();});
     }else{
-      MP.room=roomInput;MP.role='guest';
+      MP.room=roomInput;MP.role='guest';mpSaveSession();
       const peer=new Peer(undefined,{debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
       MP.peer=peer;
       peer.on('open',()=>{MP.status='localizando a sala';const conn=peer.connect('f1m26-'+roomInput.toLowerCase(),{reliable:true});mpBindConnection(conn);});
@@ -1392,7 +1422,18 @@ function mpConnect(mode) {
   }catch(e){MP.error='Falha ao iniciar conexão P2P: '+e.message;MP.status='erro';render();}
 }
 
-function mpStartLocalManagerCareer(teamId){if(!MP.season||!teamId||!TEAMS.some(t=>t.id===teamId))return false;applySeason(MP.season);newCareerOfficial(teamId,1,'normal',Object.assign({},DIFFS.normal));G.mpCareer=true;G.mpRoom=MP.room;const saved=saveGame();if(!saved.ok)toast('Carreira criada, mas não foi possível salvar automaticamente: '+saved.msg,'bad');U.tab={};U.scr='home';return true;}
+function mpStartLocalManagerCareer(teamId){
+  if(!MP.season||!teamId||!TEAMS.some(t=>t.id===teamId))return false;
+  applySeason(MP.season);
+  if(!(G&&G.mpCareer&&G.mpRoom===MP.room&&G.teamId===teamId)){
+    const old=readSlot(1);
+    if(old.g&&old.g.mpCareer&&old.g.mpRoom===MP.room&&old.g.teamId===teamId){
+      G=old.g;ensureRegulation();if(!G.calendarEra)G.calendarEra=G.year;applySeason(G.year||MP.season,G.calendarEra);
+    }else{newCareerOfficial(teamId,1,'normal',Object.assign({},DIFFS.normal));G.mpCareer=true;G.mpRoom=MP.room;}
+  }
+  const saved=saveGame();if(!saved.ok)toast('Carreira preparada, mas não foi possível salvar: '+saved.msg,'bad');
+  U.tab={};U.scr='home';return true;
+}
 function mpBuildChampionship(){return {season:MP.season,round:0,calendar:CIRCUITS.map(c=>({gp:String(c.gp),name:String(c.name),laps:Number(c.laps)||0})),drivers:F1D.map(d=>({id:String(d[0]),name:String(d[1]),team:String(d[8]),pts:0,wins:0,pods:0})),teams:TEAMS.map(t=>({id:String(t.id),name:String(t.name),short:String(t.short||t.name),pts:0,wins:0})),lastResult:null,completed:false};}
 function mpNormalizeChampionship(data){
  if(!data||Number(data.season)!==Number(MP.season)||!Array.isArray(data.calendar)||!Array.isArray(data.drivers)||!Array.isArray(data.teams))return null;
@@ -1810,15 +1851,15 @@ const A = {
   mpOpen() { U.scr='multiplayer'; MP.error=''; render(); },
   mpConnect(d) { mpConnect(d.mode); },
   mpReady() { MP.ready=!MP.ready;mpSend({type:'ready',ready:MP.ready});const own=MP.players.find(p=>p.name===MP.name);if(own)own.ready=MP.ready;mpCheckReady();render(); },
-  mpChooseSeason(d) { if(MP.role!=='host'||![2026,2021,2014,2012].includes(Number(d.year)))return;if(Number(d.year)===2014||Number(d.year)===2021){premiumSeasonNotice(Number(d.year));return;}MP.season=Number(d.year);applySeason(MP.season);MP.championship=null;MP.phase='mode';mpSend({type:'season',year:MP.season});render(); },
-  mpChooseMode(d) { if(MP.role!=='host'||!['official','myteam','drivercareer'].includes(d.mode))return;if(d.mode!=='official'){toast('MyTeam e Carreira de Piloto serão integrados depois. Primeiro vamos liberar a Carreira oficial sincronizada.','bad');return;}MP.mode=d.mode;MP.championship=null;MP.teams={};MP.confirmed={};MP.phase='teams';mpSend({type:'mode',mode:MP.mode});mpSend({type:'phase',phase:'teams'});render(); },
-  mpStartChampionship() { if(MP.role!=='host'||MP.phase!=='setup'||MP.mode!=='official'||!MP.confirmed.host||!MP.confirmed.guest||!MP.teams.host||!MP.teams.guest||MP.teams.host===MP.teams.guest||!MP.conn||!MP.conn.open)return;applySeason(MP.season);MP.championship=mpBuildChampionship();mpSend({type:'championship',data:MP.championship});if(!mpStartLocalManagerCareer(MP.teams.host)){toast('Não foi possível preparar sua carreira.','bad');return;}mpSend({type:'career_start',season:MP.season,team:MP.teams.guest,slot:1,diff:'normal'});render(); },
+  mpChooseSeason(d) { if(MP.role!=='host'||![2026,2021,2014,2012].includes(Number(d.year)))return;if(Number(d.year)===2014||Number(d.year)===2021){premiumSeasonNotice(Number(d.year));return;}MP.season=Number(d.year);applySeason(MP.season);MP.championship=null;MP.phase='mode';mpSaveSession();mpSend({type:'season',year:MP.season});mpSendSessionState();render(); },
+  mpChooseMode(d) { if(MP.role!=='host'||!['official','myteam','drivercareer'].includes(d.mode))return;if(d.mode!=='official'){toast('MyTeam e Carreira de Piloto ainda não estão disponíveis no Multiplayer.','bad');return;}MP.mode=d.mode;MP.championship=null;MP.teams={};MP.confirmed={};MP.phase='teams';mpSaveSession();mpSend({type:'mode',mode:MP.mode});mpSend({type:'phase',phase:'teams'});mpSendSessionState();render(); },
+  mpStartChampionship() { if(MP.role!=='host'||MP.phase!=='setup'||MP.mode!=='official'||!MP.confirmed.host||!MP.confirmed.guest||!MP.teams.host||!MP.teams.guest||MP.teams.host===MP.teams.guest||!MP.conn||!MP.conn.open)return;applySeason(MP.season);if(!mpStartLocalManagerCareer(MP.teams.host)){toast('Não foi possível preparar sua carreira.','bad');return;}MP.championship=MP.championship||mpBuildChampionship();mpSaveSession();mpSend({type:'championship',data:MP.championship});mpSend({type:'career_start',season:MP.season,team:MP.teams.guest,slot:1,diff:'normal'});mpSendSessionState();render(); },
   mpOpenManager() { if(!G||!['host','guest'].includes(MP.role)){toast('A carreira ainda não foi iniciada.','bad');return;}U.scr=G.mode==='drivercareer'?'pilotcareer':'home';render(); },
   mpShowChampionship() { U.scr='multiplayer';render(); },
-  mpSimRace() { if(MP.role!=='host'||!MP.championship||MP.championship.completed)return;if(!mpSimulateRace()){toast('Não foi possível simular esta etapa.','bad');return;}mpSend({type:'championship',data:MP.championship});render(); },
-  mpChooseTeam(d) { const id=d.team;if(!TEAMS.some(t=>t.id===id)||!['host','guest'].includes(MP.role))return;if(MP.role==='guest'&&!MP.teams.host){toast('Aguardando o anfitrião escolher primeiro.','bad');return;}const other=MP.teams[MP.role==='host'?'guest':'host'];if(other===id){toast('Cada jogador precisa escolher uma equipe diferente.','bad');return;}MP.teams[MP.role]=id;MP.confirmed={};if(!mpSend({type:'team',player:MP.role,team:id})){toast('Não foi possível enviar a equipe. Verifique a conexão da sala.','bad');return;}render(); },
-  mpConfirmTeams() { const other=MP.role==='host'?'guest':'host';if(MP.mode!=='official'||!MP.teams[MP.role]||!MP.teams[other]){toast('Os dois jogadores precisam escolher equipes.','bad');return;}if(MP.teams[MP.role]===MP.teams[other]){toast('Escolham equipes diferentes.','bad');return;}MP.confirmed[MP.role]=true;mpSend({type:'team_confirm',player:MP.role});if(MP.confirmed.host&&MP.confirmed.guest){MP.phase='setup';mpSend({type:'team_phase',phase:'setup'});}render(); },
-  mpLeave() { mpDisconnect();MP.error='';render(); },
+  mpSimRace() { if(MP.role!=='host'||!MP.championship||MP.championship.completed)return;if(!mpSimulateRace()){toast('Não foi possível simular esta etapa.','bad');return;}mpSaveSession();mpSend({type:'championship',data:MP.championship});render(); },
+  mpChooseTeam(d) { const id=d.team;if(!TEAMS.some(t=>t.id===id)||!['host','guest'].includes(MP.role))return;if(MP.role==='guest'&&!MP.teams.host){toast('Aguardando o anfitrião escolher primeiro.','bad');return;}const other=MP.teams[MP.role==='host'?'guest':'host'];if(other===id){toast('Cada jogador precisa escolher equipes diferentes.','bad');return;}if(!MP.conn||!MP.conn.open){toast('Conexão perdida. Reconecte antes de escolher.','bad');return;}MP.teams[MP.role]=id;MP.confirmed={};mpSaveSession();if(!mpSend({type:'team',player:MP.role,team:id})){toast('Não foi possível enviar a equipe. Verifique a conexão da sala.','bad');return;}render(); },
+  mpConfirmTeams() { const other=MP.role==='host'?'guest':'host';if(MP.mode!=='official'||!MP.teams[MP.role]||!MP.teams[other]){toast('Os dois jogadores precisam escolher equipes.','bad');return;}if(MP.teams[MP.role]===MP.teams[other]){toast('Escolham equipes diferentes.','bad');return;}if(!MP.conn||!MP.conn.open){toast('Conexão perdida. Reconecte antes de confirmar.','bad');return;}MP.confirmed[MP.role]=true;mpSaveSession();mpSend({type:'team_confirm',player:MP.role});if(MP.confirmed.host&&MP.confirmed.guest){MP.phase='setup';mpSend({type:'team_phase',phase:'setup'});mpSendSessionState();}render(); },
+  mpLeave() { mpDisconnect();MP.error='';Store.del(MP_SAVE_KEY);render(); },
   mpCopyRoom() { if(MP.room&&navigator.clipboard)navigator.clipboard.writeText(MP.room).then(()=>toast('Código copiado.','ok')).catch(()=>toast('Copie o código exibido.','bad')); },
   mpChat() { const el=$('#mpChatText'),v=(el&&el.value||'').trim().slice(0,240);if(!v)return;if(!mpSend({type:'chat',name:MP.name,text:v})){toast('A sala ainda não está conectada.','bad');return;}MP.chat.push({name:MP.name,text:v});MP.chat=MP.chat.slice(-40);render(); },
   mpPing() { if(!mpSend({type:'ping',at:Date.now()}))toast('Conecte-se primeiro.','bad'); },
@@ -1914,6 +1955,7 @@ document.addEventListener('input', e => { const el = e.target; if (el.dataset &&
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').classList.contains('on') && !(G && G.seasonMsg)) closeModal(); if (RUN && e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); A.spd({ v: RUN.speed ? 0 : (CFG.speed || 1) }); } });
 window.addEventListener('error', e => { try { toast('Erro inesperado: ' + (e.message || 'desconhecido'), 'bad'); } catch (x) { } });
 loadCfg();
+if(ACCESS_MODE==='multiplayer'){const savedMP=mpReadSession();if(savedMP){MP.room=savedMP.room;MP.role=savedMP.role;MP.phase=savedMP.phase;MP.season=savedMP.season;MP.mode=savedMP.mode;MP.teams=savedMP.teams||{};MP.confirmed=savedMP.confirmed||{};MP.championship=savedMP.championship||null;if(MP.season)applySeason(MP.season);}}
 if (ACCESS_MODE === 'multiplayer') U.scr = 'multiplayer';
 else U.scr = 'menu';
 render();
