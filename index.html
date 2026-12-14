@@ -1369,7 +1369,7 @@ function mpOnData(m){
       mpSaveSession();render();
     }
   }else if(m.type==='championship'){
-    if(MP.role==='guest'&&MP.phase==='setup'&&MP.mode==='official'){const next=mpNormalizeChampionship(m.data);if(next){MP.championship=next;mpSaveSession();render();}}
+    if(MP.role==='guest'&&MP.phase==='setup'&&MP.mode==='official'){const next=mpNormalizeChampionship(m.data);const current=MP.championship;if(next&&(!current||next.revision>Number(current.revision||0))&&(!current||next.round>=current.round)){MP.championship=next;mpSaveSession();render();}}
   }else if(m.type==='career_start'){
     if(MP.role==='guest'&&MP.phase==='setup'&&Number(m.season)===Number(MP.season)&&m.team===MP.teams.guest){if(mpStartLocalManagerCareer(m.team)){toast('Sua carreira de equipe foi preparada. Abra o gerenciamento para continuar.','ok');render();}}
   }else if(m.type==='chat'){
@@ -1434,17 +1434,32 @@ function mpStartLocalManagerCareer(teamId){
   const saved=saveGame();if(!saved.ok)toast('Carreira preparada, mas não foi possível salvar: '+saved.msg,'bad');
   U.tab={};U.scr='home';return true;
 }
-function mpBuildChampionship(){return {season:MP.season,round:0,calendar:CIRCUITS.map(c=>({gp:String(c.gp),name:String(c.name),laps:Number(c.laps)||0})),drivers:F1D.map(d=>({id:String(d[0]),name:String(d[1]),team:String(d[8]),pts:0,wins:0,pods:0})),teams:TEAMS.map(t=>({id:String(t.id),name:String(t.name),short:String(t.short||t.name),pts:0,wins:0})),lastResult:null,completed:false};}
+function mpBuildChampionship(){return {season:MP.season,round:0,revision:0,calendar:CIRCUITS.map(c=>({gp:String(c.gp),name:String(c.name),laps:Number(c.laps)||0})),drivers:F1D.map(d=>({id:String(d[0]),name:String(d[1]),team:String(d[8]),pts:0,wins:0,pods:0})),teams:TEAMS.map(t=>({id:String(t.id),name:String(t.name),short:String(t.short||t.name),pts:0,wins:0})),lastResult:null,completed:false};}
 function mpNormalizeChampionship(data){
  if(!data||Number(data.season)!==Number(MP.season)||!Array.isArray(data.calendar)||!Array.isArray(data.drivers)||!Array.isArray(data.teams))return null;
- const base=mpBuildChampionship();if(data.calendar.length!==base.calendar.length||data.drivers.length!==base.drivers.length||data.teams.length!==base.teams.length)return null;
- const ids=new Set(base.drivers.map(d=>d.id)),tids=new Set(base.teams.map(t=>t.id));
- if(data.drivers.some(d=>!d||!ids.has(String(d.id))||!Number.isFinite(Number(d.pts)))||data.teams.some(t=>!t||!tids.has(String(t.id))||!Number.isFinite(Number(t.pts))))return null;
- base.round=Math.max(0,Math.min(base.calendar.length,Math.floor(Number(data.round)||0)));base.completed=!!data.completed;
- base.drivers=base.drivers.map(d=>{const x=data.drivers.find(v=>String(v.id)===d.id);return Object.assign(d,{pts:Math.max(0,Math.floor(Number(x.pts)||0)),wins:Math.max(0,Math.floor(Number(x.wins)||0)),pods:Math.max(0,Math.floor(Number(x.pods)||0))});});
- base.teams=base.teams.map(t=>{const x=data.teams.find(v=>String(v.id)===t.id);return Object.assign(t,{pts:Math.max(0,Math.floor(Number(x.pts)||0)),wins:Math.max(0,Math.floor(Number(x.wins)||0))});});
- if(data.lastResult&&Array.isArray(data.lastResult.rows))base.lastResult={gp:String(data.lastResult.gp||'').slice(0,80),rows:data.lastResult.rows.filter(x=>x&&ids.has(String(x.id))).slice(0,40).map(x=>({id:String(x.id),pos:Math.max(1,Math.floor(Number(x.pos)||1)),pts:Math.max(0,Math.floor(Number(x.pts)||0)),dnf:!!x.dnf}))};
- return base;
+ if(!data.calendar.length||data.calendar.length>30||!data.drivers.length||data.drivers.length>40||!data.teams.length||data.teams.length>20)return null;
+ const teamIds=new Set(),driverIds=new Set();
+ const teams=data.teams.map(t=>{
+  if(!t||t.id==null||!Number.isFinite(Number(t.pts)))return null;
+  const id=String(t.id);if(!id||teamIds.has(id))return null;teamIds.add(id);
+  return{id,name:String(t.name||id).slice(0,80),short:String(t.short||t.name||id).slice(0,24),pts:Math.max(0,Math.floor(Number(t.pts)||0)),wins:Math.max(0,Math.floor(Number(t.wins)||0))};
+ });
+ if(teams.some(t=>!t))return null;
+ const drivers=data.drivers.map(d=>{
+  if(!d||d.id==null||!Number.isFinite(Number(d.pts)))return null;
+  const id=String(d.id),team=String(d.team);if(!id||driverIds.has(id)||!teamIds.has(team))return null;driverIds.add(id);
+  return{id,name:String(d.name||id).slice(0,80),team,pts:Math.max(0,Math.floor(Number(d.pts)||0)),wins:Math.max(0,Math.floor(Number(d.wins)||0)),pods:Math.max(0,Math.floor(Number(d.pods)||0))};
+ });
+ if(drivers.some(d=>!d))return null;
+ const calendar=data.calendar.map(c=>({gp:String(c&&c.gp||'Etapa').slice(0,80),name:String(c&&c.name||'').slice(0,100),laps:Math.max(0,Math.floor(Number(c&&c.laps)||0))}));
+ const round=Math.max(0,Math.min(calendar.length,Math.floor(Number(data.round)||0)));
+ let lastResult=null;
+ if(data.lastResult&&Array.isArray(data.lastResult.rows)){
+  const rows=data.lastResult.rows.filter(x=>x&&driverIds.has(String(x.id))).slice(0,drivers.length).map(x=>({id:String(x.id),pos:Math.max(1,Math.floor(Number(x.pos)||1)),pts:Math.max(0,Math.floor(Number(x.pts)||0)),dnf:!!x.dnf}));
+  if(new Set(rows.map(x=>x.id)).size!==rows.length)return null;
+  lastResult={gp:String(data.lastResult.gp||'').slice(0,80),rows};
+ }
+ return{season:Number(data.season),round,revision:Math.max(0,Math.floor(Number(data.revision)||0)),calendar,drivers,teams,lastResult,completed:!!data.completed||round>=calendar.length};
 }
 function mpSimulateRace(){
  const C=MP.championship;if(!C||MP.role!=='host'||C.completed||C.round>=C.calendar.length)return false;
@@ -1452,7 +1467,7 @@ function mpSimulateRace(){
  const cars=F1D.map(d=>{const t=TEAMS.find(x=>x.id===d[8]),a=d[5],driver=a[0]*.4+a[1]*.15+a[2]*.08+a[3]*.12+a[4]*.1+a[5]*.15,e=ENGINES[t&&t.eng]||{},car=Number(t&&t.car)||70,power=Number(e.power)||80,rel=Number(e.rel)||82;return{id:String(d[0]),pace:driver*.57+car*.34+power*.09+(rng()-.5)*4.8,dnf:rng()<(.012+Math.max(0,100-rel)*.00065)};}).sort((a,b)=>b.pace-a.pace);
  const ordered=cars.filter(x=>!x.dnf).concat(cars.filter(x=>x.dnf));const rows=ordered.map((x,i)=>({id:x.id,pos:i+1,dnf:x.dnf,pts:!x.dnf&&i<POINTS.length?POINTS[i]:0}));
  rows.forEach(x=>{const d=C.drivers.find(v=>v.id===x.id),t=d&&C.teams.find(v=>v.id===d.team);if(!d||!t)return;d.pts+=x.pts;if(x.pos===1&&!x.dnf){d.wins++;t.wins++;}if(x.pos<=3&&!x.dnf)d.pods++;t.pts+=x.pts;});
- C.lastResult={gp:String(ci&&ci.gp||'Etapa '+(round+1)),rows};C.round++;C.completed=C.round>=C.calendar.length;return true;
+ C.lastResult={gp:String(ci&&ci.gp||'Etapa '+(round+1)),rows};C.round++;C.revision=Math.max(0,Math.floor(Number(C.revision)||0))+1;C.completed=C.round>=C.calendar.length;return true;
 }
 function mpChampionshipScreen(){
  const C=MP.championship,host=MP.role==='host';if(!C)return '';const ci=C.calendar[Math.min(C.round,C.calendar.length-1)]||{gp:'Temporada encerrada',name:'—'},ds=C.drivers.slice().sort((a,b)=>b.pts-a.pts||b.wins-a.wins),ts=C.teams.slice().sort((a,b)=>b.pts-a.pts||b.wins-a.wins);
