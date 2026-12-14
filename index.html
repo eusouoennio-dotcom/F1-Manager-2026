@@ -1319,15 +1319,15 @@ function mpSend(payload){
   return false;
 }
 function mpBothReady(){return MP.players.length===2&&MP.players.every(p=>!!p.ready);}
-function mpCheckReady(){if(MP.role!=='host')return;const next=mpBothReady()?'seasons':'lobby';if(MP.phase!==next){MP.phase=next;if(next==='lobby')MP.season=null;mpSend({type:'phase',phase:next});render();}}
+function mpCheckReady(){const next=mpBothReady()?'seasons':'lobby';if(MP.phase!==next){MP.phase=next;if(next==='lobby')MP.season=null;if(MP.role==='host')mpSend({type:'phase',phase:next});render();}}
 function mpOnData(m){
   if(!m||typeof m!=='object')return;
   if(m.type==='hello'){
     MP.players=[{name:MP.name,ready:MP.ready},{name:String(m.name||'Oponente').slice(0,20),ready:!!m.ready}];
-    MP.status='conectado';mpSend({type:'hello_ack',name:MP.name,ready:MP.ready});render();
+    MP.status='conectado';mpSend({type:'hello_ack',name:MP.name,ready:MP.ready});mpCheckReady();render();
   }else if(m.type==='hello_ack'){
     MP.players=[{name:MP.name,ready:MP.ready},{name:String(m.name||'Oponente').slice(0,20),ready:!!m.ready}];
-    MP.status='conectado';render();
+    MP.status='conectado';mpCheckReady();render();
   }else if(m.type==='ready'){
     const p=MP.players.find(x=>x.name!==MP.name);if(p)p.ready=!!m.ready;mpCheckReady();render();
   }else if(m.type==='phase'){
