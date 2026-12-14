@@ -149,6 +149,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
    Regras do jogo (estimativas/balanceamento): atributos, salários, contratos, orçamentos,
    desempenho dos carros, tempos de referência e traçados esquemáticos. */
 const VERSION = 1, YEAR0 = 2026, SAVE_KEY = 'f1m26_slot_', CFG_KEY = 'f1m26_cfg', NSLOTS = 3;
+// Entradas independentes: ?mode=singleplayer ou ?mode=multiplayer.
+const ACCESS_MODE = new URLSearchParams(window.location.search).get('mode');
 
 const ENGINES = { cosworth:{name:'Cosworth',cost:5,power:78,rel:76,cons:1.06,maint:.16}, renault:{name:'Renault',cost:8,power:88,rel:86,cons:1.02,maint:.22},
   mercedes: { name: 'Mercedes', cost: 20, power: 93, rel: 90, cons: 1.00, maint: 0.35 },
@@ -1398,10 +1400,10 @@ const MENUS = {
   menu() {
     const any = [1, 2, 3].some(i => !slotSummary(i).empty);
     return `<div class="menu">${MENU_ART}<div class="box"><div class="title">F1 <b>Manager</b></div><div class="tagl">Gerencie. Desenvolva. Vença.</div>
-    <button class="mbtn" data-a="ncStart">Nova Carreira de Equipe<small>Assuma uma escuderia oficial ou crie sua equipe no MyTeam</small></button>
-    <button class="mbtn" data-a="pcStart">Carreira de Piloto<small>Crie seu piloto ou escolha um nome real do grid</small></button>
-    <button class="mbtn" data-a="slots" ${any ? '' : 'disabled'}>Continuar Carreira<small>${any ? 'Carregar um dos espaços de salvamento' : 'Nenhuma carreira salva'}</small></button>
-    <button class="mbtn" data-a="mpOpen">Multiplayer online P2P<small>Conecte dois dispositivos sem servidor no computador</small></button>
+    ${ACCESS_MODE !== 'multiplayer' ? `<button class="mbtn" data-a="ncStart">Nova Carreira de Equipe<small>SinglePlayer: equipe oficial ou MyTeam</small></button>
+    <button class="mbtn" data-a="pcStart">Carreira de Piloto<small>SinglePlayer: crie seu piloto ou escolha um nome real</small></button>
+    <button class="mbtn" data-a="slots" ${any ? '' : 'disabled'}>Continuar Carreira<small>${any ? 'Carregar um dos espaços de salvamento' : 'Nenhuma carreira salva'}</small></button>` : ''}
+    ${ACCESS_MODE !== 'singleplayer' ? `<button class="mbtn" data-a="mpOpen">Multiplayer online P2P<small>Multiplayer: conecte dois dispositivos sem computador como servidor</small></button>` : ''}
     <button class="mbtn" data-a="settings">Configurações<small>Velocidade padrão, salvamento automático e dados</small></button></div>
     <div class="foot">Projeto independente de fãs, sem vínculo com a Formula 1, a FIA, as equipes ou a Frontier Developments. Nomes reais usados apenas como referência esportiva; atributos, valores e traçados são estimativas do jogo.</div></div>`;
   },
@@ -1873,7 +1875,10 @@ document.addEventListener('change', e => { const el = e.target.closest('[data-c]
 document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.i && IN[el.dataset.i]) IN[el.dataset.i](el.value); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').classList.contains('on') && !(G && G.seasonMsg)) closeModal(); if (RUN && e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); A.spd({ v: RUN.speed ? 0 : (CFG.speed || 1) }); } });
 window.addEventListener('error', e => { try { toast('Erro inesperado: ' + (e.message || 'desconhecido'), 'bad'); } catch (x) { } });
-loadCfg(); render();
+loadCfg();
+if (ACCESS_MODE === 'multiplayer') U.scr = 'multiplayer';
+else U.scr = 'menu';
+render();
 
 </script>
 </body>
