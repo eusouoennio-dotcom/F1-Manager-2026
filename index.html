@@ -1290,7 +1290,7 @@ function render() {
   if (!G) { U.scr = 'menu'; app.innerHTML = MENUS.menu(); return; }
   if(G.mode==='drivercareer'&&U.scr==='home')U.scr='pilotcareer';
   const old = $('#main'), st = old && U.last === U.scr ? old.scrollTop : 0; U.last = U.scr;
-  app.innerHTML = shell((SCR[U.scr] || SCR.home)()); const m = $('#main'); if (m) m.scrollTop = st;
+  app.innerHTML = shell(U.scr==='multiplayer'&&G.mpCareer?mpManagerScreen():(SCR[U.scr] || SCR.home)()); const m = $('#main'); if (m) m.scrollTop = st;
   if (G.seasonMsg && !$('#modal').classList.contains('on')) showSeasonSummary();
 }
 
