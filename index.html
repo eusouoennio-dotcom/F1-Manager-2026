@@ -1365,7 +1365,15 @@ function mpOnData(m){
       MP.teams=x.teams&&typeof x.teams==='object'?{host:x.teams.host||null,guest:x.teams.guest||null}:{};
       MP.confirmed=x.confirmed&&typeof x.confirmed==='object'?{host:!!x.confirmed.host,guest:!!x.confirmed.guest}:{};
       if(MP.season)applySeason(MP.season);
-      MP.championship=MP.season&&x.championship?mpNormalizeChampionship(x.championship):null;
+      const incomingChampionship=MP.season&&x.championship?mpNormalizeChampionship(x.championship):null;
+      const currentChampionship=MP.championship;
+      if(incomingChampionship){
+        if(!currentChampionship||incomingChampionship.revision>=Number(currentChampionship.revision||0)){
+          MP.championship=incomingChampionship;
+        }
+      }else if(!currentChampionship||MP.phase!=='setup'){
+        MP.championship=null;
+      }
       mpSaveSession();render();
     }
   }else if(m.type==='strategy_submit'){
