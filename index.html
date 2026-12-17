@@ -134,6 +134,21 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .btn.ghost.on{background:var(--ac)}
 
 </style>
+
+<!-- Estatísticas de acesso: configure o código do site no GoatCounter para ativar. -->
+<script>
+(function () {
+  const GOATCOUNTER_SITE_CODE = ''; // Ex.: 'meuf1manager' (sem .goatcounter.com)
+  if (!GOATCOUNTER_SITE_CODE) return;
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://gc.zgo.at/count.js';
+  script.setAttribute('data-goatcounter',
+    'https://' + GOATCOUNTER_SITE_CODE + '.goatcounter.com/count');
+  document.head.appendChild(script);
+})();
+</script>
+
 </head>
 <body>
 <div id="app"></div>
