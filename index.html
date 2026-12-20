@@ -70,6 +70,19 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .menu .mbtn:hover:not(:disabled){transform:translateX(6px);background:#1a2a48}.menu .mbtn:disabled{opacity:.45;cursor:not-allowed;border-left-color:#555}
 .menu .mbtn small{display:block;font-weight:400;font-size:11px;color:var(--mu);letter-spacing:.04em;text-transform:none}
 .menu .foot{position:absolute;left:7vw;right:16px;bottom:10px;font-size:11px;color:#6d7c93}
+/* tela inicial */
+.splash{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;background:#050810}
+.splash>.bg{position:absolute;inset:0;width:100%;height:100%;opacity:.92}
+.splash:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,5,12,.24),rgba(2,5,12,.30) 48%,rgba(2,5,12,.88))}
+.splash .intro{position:relative;z-index:1;width:min(92vw,900px);padding:24px}
+.splash .intro-title{font-size:clamp(48px,9vw,112px);font-weight:900;line-height:.82;letter-spacing:-.045em;text-transform:uppercase;font-style:italic;text-shadow:0 8px 30px #000}
+.splash .intro-title span{display:block;color:#ed1826}
+.splash .intro-sub{margin:20px 0 34px;color:#d7dfed;text-transform:uppercase;letter-spacing:.28em;font-size:clamp(10px,1.5vw,15px)}
+.splash .start{border:2px solid #ff2635;background:linear-gradient(110deg,#a9000c,#f01828 55%,#8d0009);color:white;padding:16px 34px;min-width:min(360px,85vw);font-size:clamp(16px,2vw,22px);font-weight:900;font-style:italic;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 28px #e5202b88;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
+.splash .start:active{transform:scale(.98)}
+.splash .version{position:absolute;z-index:2;right:18px;bottom:14px;color:#aab6c9;font-size:11px;letter-spacing:.08em}
+.splash .f1mark{position:absolute;z-index:2;left:18px;bottom:12px;color:#e9eef7;font-weight:900;font-style:italic;letter-spacing:.05em}
+
 .wiz{height:100vh;height:100dvh;overflow:auto;padding:22px 5vw 60px;background:radial-gradient(1200px 500px at 80% -10%,#14233f,transparent),var(--bg)}
 .wiz h1{font-size:24px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
 .opt{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:14px;text-align:left;cursor:pointer;transition:border-color .15s}
@@ -1515,6 +1528,9 @@ function mpScreen(){
 }
 
 const MENUS = {
+  splash() {
+    return `<div class="splash">${MENU_ART}<div class="intro"><div class="intro-title">F1 <span>Manager</span>2026</div><div class="intro-sub">Gerencie · Desenvolva · Vença</div><button class="start" data-a="startGame">Tocar para iniciar&nbsp; »</button></div><div class="f1mark">F1 MANAGER</div><div class="version">F1 MANAGER 2026 · v1.0.0</div></div>`;
+  },
   multiplayer() { return mpScreen(); },
   menu() {
     const any = [1, 2, 3].some(i => !slotSummary(i).empty);
@@ -1893,6 +1909,8 @@ function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); comple
 
 /* ===================== AÇÕES ===================== */
 const A = {
+  startGame() { U.scr='menu'; render(); },
+  showIntro() { U.scr='splash'; render(); },
   mpOpen() { U.scr='multiplayer'; MP.error=''; render(); },
   mpConnect(d) { mpConnect(d.mode); },
   mpReady() { MP.ready=!MP.ready;mpSend({type:'ready',ready:MP.ready});const own=MP.players.find(p=>p.name===MP.name);if(own)own.ready=MP.ready;mpCheckReady();render(); },
@@ -2005,7 +2023,7 @@ window.addEventListener('error', e => { try { toast('Erro inesperado: ' + (e.mes
 loadCfg();
 if(ACCESS_MODE==='multiplayer'){const savedMP=mpReadSession();if(savedMP){MP.room=savedMP.room;MP.role=savedMP.role;MP.phase='lobby';MP.season=savedMP.season;MP.mode=savedMP.mode;MP.teams=savedMP.teams||{};MP.confirmed=savedMP.confirmed||{};MP.championship=savedMP.championship||null;if(MP.season)applySeason(MP.season);const savedCareer=readSlot(1);if(savedCareer.g&&savedCareer.g.mpCareer&&savedCareer.g.mpRoom===MP.room&&savedCareer.g.teamId===MP.teams[MP.role]){G=savedCareer.g;ensureRegulation();if(!G.calendarEra)G.calendarEra=G.year;applySeason(G.year||MP.season,G.calendarEra);}}}
 if (ACCESS_MODE === 'multiplayer') U.scr = 'multiplayer';
-else U.scr = 'menu';
+else U.scr = 'splash';
 render();
 
 </script>
