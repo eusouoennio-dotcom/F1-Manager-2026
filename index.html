@@ -1080,6 +1080,7 @@ function createSession(id) {
 }
 function initRace(S) {
   const ci = S.ci, grid = (G.wk.grid || []).filter(id => S.cars.some(c => c.id === id)); S.cars.slice().sort((a, b) => a.ord - b.ord).forEach(c => { if (!grid.includes(c.id)) grid.push(c.id); });
+  ensurePowerUnits();S.cars.forEach(c=>{const u=G.powerUnits[c.id];if(u&&u.pendingPenalty>0){const i=grid.indexOf(c.id);if(i>=0){const id=grid.splice(i,1)[0];grid.splice(Math.min(grid.length,i+u.pendingPenalty),0,id);}ev(S,c.name+' recebe penalização de '+u.pendingPenalty+' posições no grid por troca de componentes.','warn');u.pendingPenalty=0;}});
   S.fuelLap = ci.km * .232; S.dur = 0; const wetStart = S.wet > .2;
   S.order = grid.map(id => S.cars.find(c => c.id === id));
   S.order.forEach((c, i) => {
