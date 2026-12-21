@@ -1207,7 +1207,7 @@ function raceLap(S, c, cross) {
   if (S.sc && c === S.order[0] && nl >= S.scEnd) { S.sc = 0; ev(S, 'Safety car recolhe — bandeira verde.', 'flag'); }
   newNoise(S, c); const a = c.a;
   if (powerUnitRaceCheck(S,c)) return;
-   if (S.rng() < .004if (S.rng() < .004 + (100 - a.cons) * .0008 + S.wet * .02) { c.pend += 1 + S.rng() * 3; c.slow = true; if (c.isP) ev(S, c.name + ' comete um erro e perde tempo.', 'warn'); }
+   if (S.rng() < .004 + (100 - a.cons) * .0008 + S.wet * .02) { c.pend += 1 + S.rng() * 3; c.slow = true; if (c.isP) ev(S, c.name + ' comete um erro e perde tempo.', 'warn'); }
   if (S.rng() < .0002 + (100 - a.cons) * .00003 + S.wet * .0014 + (c.pace === 2 ? .00015 : 0)) { retire(S, c, 'Acidente'); return; }
   if (S.rng() < (100 - c.rel) * .000045) { retire(S, c, ['Unidade de potência', 'Câmbio', 'Hidráulica', 'Freios', 'Superaquecimento'][Math.floor(S.rng() * 5)]); return; }
   if (c.wear > 1.02 && S.rng() < .12) { c.pend += 10; c.slow = true; ev(S, c.name + ' tem um furo de pneu!', c.isP ? 'bad' : 'warn'); c.pitReq = true; if (c.auto) c.pitNow = wetChoice(S) || pickDry(S, c, S.laps - nl); }
