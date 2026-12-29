@@ -106,6 +106,63 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
  .f1-menu-bottom{bottom:34px;font-size:8px;letter-spacing:.08em}
  .menu-f1 .foot{font-size:8px}
 }
+/* tela inicial principal — composição baseada na referência enviada */
+.menu-reference{isolation:isolate;background:#090b11}
+.menu-reference>.bg{filter:saturate(.72) contrast(1.08);transform:scale(1.02)}
+.menu-reference .reference-overlay{position:absolute;inset:0;z-index:0;background:linear-gradient(110deg,rgba(5,7,13,.92) 0%,rgba(5,7,13,.70) 42%,rgba(5,7,13,.23) 78%,rgba(5,7,13,.44)),linear-gradient(0deg,rgba(4,5,10,.9),transparent 30%,rgba(4,5,10,.12))}
+.reference-header{position:absolute;z-index:2;left:0;right:0;top:0;height:145px;padding:25px 4vw;display:flex;align-items:flex-start;justify-content:space-between}
+.reference-logo{display:flex;align-items:center;gap:16px;color:#fff;font-size:clamp(36px,5vw,68px);font-weight:950;font-style:italic;line-height:.78;letter-spacing:-.06em;text-shadow:0 3px 16px #000}
+.reference-f1{color:#ed1725;font-size:1.55em;letter-spacing:-.14em}
+.reference-name{display:flex;flex-direction:column}.reference-name em{font-style:italic;color:#ed1725;font-size:.72em}
+.reference-account{display:flex;align-items:center;gap:10px;padding:10px 15px;border-radius:5px;background:#080b12c9;color:#e9edf4;font-size:12px}
+.account-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#e9edf4;color:#222;font-size:18px}
+.account-greeting{font-weight:800}.account-greeting small{display:block;margin-top:3px;color:#bac4d3;font-size:10px;font-weight:400}
+.reference-account button{background:none;border:0;color:#e6ebf4;font-size:11px;white-space:nowrap}.reference-account i{height:24px;border-left:1px solid #647084}
+.google-mark{color:#4285f4;font-size:16px}.facebook-mark{display:inline-grid;place-items:center;background:#1877f2;color:white;width:19px;height:19px;border-radius:50%;font-size:16px}
+.reference-nav{position:absolute;z-index:2;top:145px;left:0;display:flex;gap:0;padding-left:3.5vw;background:linear-gradient(90deg,#090c14dd,transparent);border-bottom:1px solid #ffffff22}
+.reference-nav button{position:relative;padding:18px 22px;color:#c4cbd6;background:transparent;border:0;font-size:13px;font-weight:850;letter-spacing:.04em}
+.reference-nav button.active{color:#fff}.reference-nav button.active:after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:4px;background:#ed1c2b;box-shadow:0 0 12px #ed1c2b}
+.reference-cards{position:absolute;z-index:1;left:3.5vw;right:3.5vw;top:50%;transform:translateY(-38%);display:grid;grid-template-columns:1.08fr 1fr 1fr 1fr;gap:12px;align-items:stretch}
+.reference-card{position:relative;min-width:0;height:350px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;color:#fff;background:linear-gradient(145deg,#18202e,#090d16 70%);border:1px solid #aeb8c733;border-radius:7px;box-shadow:0 12px 30px #0008;transform:skewX(-2deg);transition:transform .18s,border-color .18s,box-shadow .18s}
+.reference-card>*{transform:skewX(2deg)}
+button.reference-card:hover{transform:skewX(-2deg) translateY(-7px);border-color:#f22a38;box-shadow:0 12px 30px #000b,0 0 18px #e51d2c55}
+.reference-card.career-card{border:2px solid #f12a38;box-shadow:0 0 18px #e51d2c66,0 12px 30px #0009}
+.reference-card-image{position:absolute;inset:0 0 95px;background:linear-gradient(0deg,#090d16 0%,transparent 68%),linear-gradient(130deg,#26364b,#101927 48%,#39485c);opacity:.95}
+.reference-card-image:before{content:"";position:absolute;inset:15% 5% 10%;background:repeating-linear-gradient(170deg,transparent 0 34px,#ffffff12 35px 37px),linear-gradient(130deg,transparent 40%,#e51b2b55 41% 43%,transparent 44%);clip-path:polygon(0 45%,18% 28%,35% 40%,55% 12%,100% 0,100% 100%,0 100%)}
+.reference-card-content{position:relative;z-index:1;padding:0 20px 20px}
+.reference-card-content strong{display:block;font-size:clamp(20px,2.2vw,31px);font-weight:950;font-style:italic;letter-spacing:-.035em}
+.reference-card-content small{display:block;max-width:230px;margin-top:7px;color:#d4d9e2;font-size:14px;line-height:1.25}
+.reference-card-action{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:12px 15px;background:#ed1725;font-size:14px;font-weight:800}
+.reference-card-action b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:white;color:#e31827}
+.reference-card-action i{margin-left:auto;font-size:26px;font-style:normal}
+.reference-card-symbol{position:absolute;top:35px;left:0;right:0;text-align:center;font-size:74px;font-weight:900;color:#f1f3f7}
+.myteam-card .reference-card-symbol{font-style:italic;letter-spacing:-.12em}.myteam-card .reference-card-symbol span{color:#ed1c2b}
+.challenge-card .reference-card-symbol{font-size:75px}
+.settings-card .reference-card-symbol{font-size:82px}
+.reference-card-arrow{position:absolute;right:18px;bottom:17px;font-size:24px;color:#fff}
+.challenge-card .reference-card-arrow{font-size:9px;font-weight:900;letter-spacing:.1em;color:#aab5c6}
+.reference-card.unavailable{opacity:.83}
+.reference-footer{position:absolute;z-index:2;left:0;right:0;bottom:44px;min-height:62px;padding:12px 3.5vw;display:flex;align-items:center;justify-content:space-between;gap:18px;background:#080a10e8;border-top:1px solid #ffffff22;border-bottom:1px solid #ffffff22;color:#e9edf5;font-size:clamp(10px,1.2vw,16px);white-space:nowrap}
+.reference-footer b{font-size:17px}.reference-footer .sponsor-pirelli,.reference-footer .sponsor-dhl{padding:3px 7px;background:#f5c400;color:#d21c22;font-style:italic;font-weight:950}
+.reference-footer .sponsor-dhl{background:#e51c2b;color:#ffd900}
+.reference-slogan{position:absolute;right:4vw;bottom:10px;z-index:2;color:#e4e8ef;font-size:10px;font-weight:800;letter-spacing:.22em}
+.reference-slogan b{color:#ed1725;font-size:20px}
+.menu-reference .foot{z-index:2;left:12px;bottom:8px;font-size:8px;color:#8791a2}
+@media(max-width:760px){
+ .menu-reference{min-height:100dvh;overflow:auto}
+ .reference-header{height:110px;padding:15px 4vw;align-items:flex-start}.reference-logo{font-size:34px;gap:8px}
+ .reference-account{gap:5px;padding:6px;font-size:9px;flex-wrap:wrap;justify-content:flex-end;max-width:58%}
+ .account-avatar{width:23px;height:23px}.reference-account button{font-size:9px}
+ .reference-nav{top:110px;width:100%;padding-left:2vw}.reference-nav button{padding:13px 11px;font-size:10px}
+ .reference-cards{position:relative;top:auto;left:auto;right:auto;transform:none;margin:165px 4vw 145px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .reference-card{height:235px}.reference-card-content{padding:0 11px 14px}
+ .reference-card-content strong{font-size:18px}.reference-card-content small{font-size:11px}
+ .reference-card-symbol{top:20px;font-size:53px}.settings-card .reference-card-symbol{font-size:58px}
+ .reference-footer{bottom:40px;overflow:hidden;justify-content:flex-start;gap:16px;min-height:44px;padding:8px 4vw}
+ .reference-footer span{min-width:160px;font-size:9px}.reference-footer b{font-size:13px}
+ .reference-slogan{display:none}.menu-reference .foot{font-size:7px}
+}
+@media(max-width:390px){.reference-cards{grid-template-columns:1fr 1fr}.reference-card{height:215px}.reference-nav button{padding-left:8px;padding-right:8px;font-size:9px}}
 /* tela inicial */
 .splash{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;background:#050810}
 .splash>.bg{position:absolute;inset:0;width:100%;height:100%;opacity:.92}
@@ -1588,19 +1645,21 @@ const MENUS = {
   menu() {
     const any = [1, 2, 3].some(i => !slotSummary(i).empty);
     const account=(fbUser?(fbUser.displayName||fbUser.email||'Conectado'):(fbAuth?'Não conectado':'Firebase indisponível'));
-    return `<div class="menu menu-f1">${MENU_ART}
-      <div class="menu-shade"></div>
-      <header class="f1-menu-top"><div class="f1-menu-logo">F1 <b>MANAGER</b><small>2026 WORLD CHAMPIONSHIP</small></div><div class="f1-menu-user"><span data-firebase-status>${esc(account)}</span><button data-a="loginGoogle">GOOGLE</button><button data-a="loginFacebook">FACEBOOK</button><button data-a="logoutFirebase">SAIR</button></div></header>
-      <main class="f1-menu-main"><div class="f1-menu-kicker">BEM-VINDO AO PADDOCK</div><h1>O SEU CAMINHO<br><em>ATÉ A VITÓRIA</em></h1><p class="f1-menu-sub">A temporada começa agora.</p>
-        <nav class="f1-menu-options">
-          <button class="f1-menu-option primary" data-a="ncStart"><span class="option-no">01</span><span class="option-copy"><strong>NOVA CARREIRA DE EQUIPE</strong><small>Assuma uma equipe ou construa a sua própria.</small></span><b class="option-arrow">›</b></button>
-          <button class="f1-menu-option" data-a="pcStart"><span class="option-no">02</span><span class="option-copy"><strong>CARREIRA DE PILOTO</strong><small>Comece sua trajetória e conquiste seu lugar no grid.</small></span><b class="option-arrow">›</b></button>
-          <button class="f1-menu-option" data-a="slots" ${any?'':'disabled'}><span class="option-no">03</span><span class="option-copy"><strong>CONTINUAR CARREIRA</strong><small>${any?'Continue de onde você parou.':'Nenhuma carreira salva encontrada.'}</small></span><b class="option-arrow">›</b></button>
-          <button class="f1-menu-option compact" data-a="settings"><span class="option-no">⚙</span><span class="option-copy"><strong>CONFIGURAÇÕES</strong><small>Preferências e dados do jogo.</small></span><b class="option-arrow">›</b></button>
-        </nav>
+    return `<div class="menu menu-reference">${MENU_ART}<div class="reference-overlay"></div>
+      <header class="reference-header">
+        <div class="reference-logo"><span class="reference-f1">F1</span><span class="reference-name">MANAGER<em>2026</em></span></div>
+        <div class="reference-account"><span class="account-avatar">●</span><span class="account-greeting">Olá, Piloto!<small data-firebase-status>${esc(account)}</small></span><button data-a="loginGoogle">Entrar com Google <b class="google-mark">G</b></button><i></i><button data-a="loginFacebook"><b class="facebook-mark">f</b> Entrar com Facebook</button></div>
+      </header>
+      <nav class="reference-nav"><button class="active" data-a="menu">INÍCIO</button><button data-a="settings">CONFIGURAÇÕES</button><button data-a="about">INFORMAÇÕES</button><button data-a="logoutFirebase">SAIR</button></nav>
+      <main class="reference-cards">
+        <button class="reference-card career-card" data-a="ncStart"><span class="reference-card-image"></span><span class="reference-card-content"><strong>CARREIRA</strong><small>Gerencie uma equipe de F1 e lute pelo campeonato.</small></span><span class="reference-card-action"><b>A</b> Selecionar <i>›</i></span></button>
+        <button class="reference-card myteam-card" data-a="myTeamStart"><span class="reference-card-symbol">M<span>1</span></span><span class="reference-card-content"><strong>MYTEAM</strong><small>Crie sua própria equipe e leve-a ao topo.</small></span><span class="reference-card-arrow">›</span></button>
+        <div class="reference-card challenge-card unavailable"><span class="reference-card-symbol">♜</span><span class="reference-card-content"><strong>DESAFIO</strong><small>Enfrente desafios especiais e dispute o ranking semanal.</small></span><span class="reference-card-arrow">EM BREVE</span></div>
+        <button class="reference-card settings-card" data-a="settings"><span class="reference-card-symbol">⚙</span><span class="reference-card-content"><strong>CONFIGURAÇÕES</strong><small>Ajuste o jogo do seu jeito.</small></span><span class="reference-card-arrow">›</span></button>
       </main>
-      <div class="f1-menu-bottom"><span>F1 MANAGER 2026</span><span>PROJETO INDEPENDENTE • SINGLEPLAYER</span></div>
-      <div class="foot">Projeto independente de fãs, sem vínculo com a Formula 1, a FIA, as equipes ou a Frontier Developments.</div>
+      <div class="reference-footer"><span>ⓘ &nbsp; Bem-vindo ao F1 Manager 2026!</span><b>♛</b><b class="sponsor-pirelli">PIRELLI</b><b>aramco</b><b class="sponsor-dhl">DHL</b><b>QATAR AIRWAYS</b><b>aws</b><b>◉ MSC</b><b>◈ crypto.com</b></div>
+      <div class="reference-slogan"><b>╱╱</b> GERENCIE. ESTRATEGIZE. CONQUISTE.</div>
+      <div class="foot">Projeto independente de fãs, sem vínculo com a Formula 1, a FIA ou as equipes.</div>
     </div>`;
   },
   slots() {
@@ -1993,6 +2052,7 @@ const A = {
   close() { closeModal(); }, copyPremiumPix() { const k='8699812713'; if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(k).then(()=>toast('Chave PIX copiada.','ok')).catch(()=>toast('Não foi possível copiar.','bad'));}else{toast('Copie a chave PIX: 86 9981-2713','info');} }, menu() { if (G && G.draft) G = null; U.scr = 'menu'; render(); }, slots() { go('slots'); }, settings() { U.prev = 'menu'; go('settings'); }, settingsIn() { go('settings'); }, back() { go('save'); },
   nav(d) { go(d.v); }, tab(d) { U.tab[d.k] = d.v; render(); },
   ncStart() { if (G && G.draft) G = null; U.scr = 'nc1'; render(); window.scrollTo(0, 0); },
+  myTeamStart() { if (G && G.draft) G = null; U.nc.mode='myteam'; U.scr='nc1'; render(); window.scrollTo(0,0); },
   pcStart() { U.pc={year:2026,slot:1,diff:'normal',kind:'real',realId:F1D[0]&&F1D[0][0],teamId:TEAMS[0]&&TEAMS[0].id,seat:0,name:'Meu Piloto',nat:'BRA',number:27};applySeason(2026);U.scr='pcSetup';render();window.scrollTo(0,0); },
   pcYear(d) { const y=+d.v; if((y===2014||y===2021)&&!f1IsAdmin()){premiumSeasonNotice(y);return;} U.pc.year=y;applySeason(y);U.pc.realId=F1D[0]&&F1D[0][0];U.pc.teamId=TEAMS[0]&&TEAMS[0].id;render(); },
   pcKind(d) { U.pc.kind=d.v;render(); },
