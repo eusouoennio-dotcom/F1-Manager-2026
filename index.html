@@ -166,7 +166,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 const firebaseConfig={apiKey:"AIzaSyBmeisHOmTujoAJNmcoTHMxdfX6GEUjPDE",authDomain:"f1-manager-d8051.firebaseapp.com",projectId:"f1-manager-d8051",storageBucket:"f1-manager-d8051.firebasestorage.app",messagingSenderId:"778602829250",appId:"1:778602829250:web:b4d8e79b69a616f99df25b",measurementId:"G-SWWQ3J8JXL"};
 let fbAuth=null,fbDb=null,fbUser=null;
 const F1_ADMIN_EMAILS=['enniogabriel2023@gmail.com','eusouoennio@gmail.com'];
-function f1IsAdmin(){return !!(fbUser&&fbUser.emailVerified&&F1_ADMIN_EMAILS.includes(String(fbUser.email||'').toLowerCase()));}
+function f1IsAdmin(){const user=(fbAuth&&fbAuth.currentUser)||fbUser;return !!(user&&user.emailVerified===true&&F1_ADMIN_EMAILS.includes(String(user.email||'').trim().toLowerCase()));}
 try{if(window.firebase){if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);fbAuth=firebase.auth();fbDb=firebase.firestore();}}catch(e){console.warn('Firebase indisponível:',e);}
 async function f1Login(kind){if(!fbAuth){alert('Firebase indisponível. Verifique a conexão.');return;}try{const p=kind==='facebook'?new firebase.auth.FacebookAuthProvider():new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await fbAuth.signInWithPopup(p);}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){try{const p=kind==='facebook'?new firebase.auth.FacebookAuthProvider():new firebase.auth.GoogleAuthProvider();await fbAuth.signInWithRedirect(p);}catch(x){alert('Falha no login: '+x.message);}}else alert('Falha no login: '+(e.message||e.code));}}
 async function f1Logout(){if(fbAuth)try{await fbAuth.signOut();}catch(e){alert(e.message);}}
