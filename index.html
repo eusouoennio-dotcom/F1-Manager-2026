@@ -1755,7 +1755,7 @@ const MENUS = {
       <div class="card mt"><h3>Histórico de desafios</h3><div class="tw"><table><thead><tr><th>Semana</th><th>Desafio</th><th>Temporada</th><th>Equipe</th><th>Status</th></tr></thead><tbody>${history.length?history.map(h=>'<tr><td>'+challengeEsc(h.weekId||h.id)+'</td><td>'+challengeEsc(h.title||'—')+'</td><td>'+challengeEsc(h.season||'—')+'</td><td>'+challengeEsc(h.team||'—')+'</td><td>'+challengeEsc(h.status||'—')+'</td></tr>').join(''):'<tr><td colspan="5" class="muted">Histórico vazio.</td></tr>'}</tbody></table></div></div>
       <p class="note">O painel já consulta e grava desafios no Firestore. A publicação automática de segunda-feira e a validação dos resultados diretamente nas corridas ainda exigem Cloud Functions / Cloud Scheduler e integração ao simulador.</p>
     </div>`;
-  }
+  },
   menu() {
     const resumeAvailable = [1, 2, 3].some(i => { const s = slotSummary(i); return !s.empty && !s.bad; });
     const account=(fbUser?(fbUser.displayName||fbUser.email||'Conectado'):(fbAuth?'Não conectado':'Firebase indisponível'));
