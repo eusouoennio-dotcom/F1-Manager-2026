@@ -165,6 +165,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 'use strict';
 const firebaseConfig={apiKey:"AIzaSyBmeisHOmTujoAJNmcoTHMxdfX6GEUjPDE",authDomain:"f1-manager-d8051.firebaseapp.com",projectId:"f1-manager-d8051",storageBucket:"f1-manager-d8051.firebasestorage.app",messagingSenderId:"778602829250",appId:"1:778602829250:web:b4d8e79b69a616f99df25b",measurementId:"G-SWWQ3J8JXL"};
 let fbAuth=null,fbDb=null,fbUser=null;
+const F1_ADMIN_EMAILS=['enniogabriel2023@gmail.com','eusouoennio@gmail.com'];
+function f1IsAdmin(){return !!(fbUser&&fbUser.emailVerified&&F1_ADMIN_EMAILS.includes(String(fbUser.email||'').toLowerCase()));}
 try{if(window.firebase){if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);fbAuth=firebase.auth();fbDb=firebase.firestore();}}catch(e){console.warn('Firebase indisponível:',e);}
 async function f1Login(kind){if(!fbAuth){alert('Firebase indisponível. Verifique a conexão.');return;}try{const p=kind==='facebook'?new firebase.auth.FacebookAuthProvider():new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await fbAuth.signInWithPopup(p);}catch(e){if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'){try{const p=kind==='facebook'?new firebase.auth.FacebookAuthProvider():new firebase.auth.GoogleAuthProvider();await fbAuth.signInWithRedirect(p);}catch(x){alert('Falha no login: '+x.message);}}else alert('Falha no login: '+(e.message||e.code));}}
 async function f1Logout(){if(fbAuth)try{await fbAuth.signOut();}catch(e){alert(e.message);}}
@@ -1929,7 +1931,7 @@ const A = {
   mpOpen() { U.scr='multiplayer'; MP.error=''; render(); },
   mpConnect(d) { mpConnect(d.mode); },
   mpReady() { MP.ready=!MP.ready;mpSend({type:'ready',ready:MP.ready});const own=MP.players.find(p=>p.name===MP.name);if(own)own.ready=MP.ready;mpCheckReady();render(); },
-  mpChooseSeason(d) { if(MP.role!=='host'||![2026,2021,2014,2012].includes(Number(d.year)))return;if(Number(d.year)===2014||Number(d.year)===2021){premiumSeasonNotice(Number(d.year));return;}MP.season=Number(d.year);applySeason(MP.season);MP.championship=null;MP.phase='mode';mpSaveSession();mpSend({type:'season',year:MP.season});mpSendSessionState();render(); },
+  mpChooseSeason(d) { if(MP.role!=='host'||![2026,2021,2014,2012].includes(Number(d.year)))return;if((Number(d.year)===2014||Number(d.year)===2021)&&!f1IsAdmin()){premiumSeasonNotice(Number(d.year));return;}MP.season=Number(d.year);applySeason(MP.season);MP.championship=null;MP.phase='mode';mpSaveSession();mpSend({type:'season',year:MP.season});mpSendSessionState();render(); },
   mpChooseMode(d) { if(MP.role!=='host'||!['official','myteam','drivercareer'].includes(d.mode))return;if(d.mode!=='official'){toast('MyTeam e Carreira de Piloto ainda não estão disponíveis no Multiplayer.','bad');return;}MP.mode=d.mode;MP.championship=null;MP.teams={};MP.confirmed={};MP.phase='teams';mpSaveSession();mpSend({type:'mode',mode:MP.mode});mpSend({type:'phase',phase:'teams'});mpSendSessionState();render(); },
   mpStartChampionship() { if(MP.role!=='host'||MP.phase!=='setup'||MP.mode!=='official'||!MP.confirmed.host||!MP.confirmed.guest||!MP.teams.host||!MP.teams.guest||MP.teams.host===MP.teams.guest||!MP.conn||!MP.conn.open)return;applySeason(MP.season);if(!mpStartLocalManagerCareer(MP.teams.host)){toast('Não foi possível preparar sua carreira.','bad');return;}MP.championship=MP.championship||mpBuildChampionship();mpEnsureStrategy();mpSaveSession();mpSend({type:'championship',data:MP.championship});mpSend({type:'career_start',season:MP.season,team:MP.teams.guest,slot:1,diff:'normal'});mpSendSessionState();U.scr='home';render(); },
   mpConfirmStrategy() { if(!MP.championship||MP.championship.sessionIndex!==6){toast('As estratégias serão liberadas após a classificação.','bad');return;}mpConfirmStrategy(); },
@@ -1947,14 +1949,14 @@ const A = {
   nav(d) { go(d.v); }, tab(d) { U.tab[d.k] = d.v; render(); },
   ncStart() { if (G && G.draft) G = null; U.scr = 'nc1'; render(); window.scrollTo(0, 0); },
   pcStart() { U.pc={year:2026,slot:1,diff:'normal',kind:'real',realId:F1D[0]&&F1D[0][0],teamId:TEAMS[0]&&TEAMS[0].id,seat:0,name:'Meu Piloto',nat:'BRA',number:27};applySeason(2026);U.scr='pcSetup';render();window.scrollTo(0,0); },
-  pcYear(d) { const y=+d.v; if(y===2014||y===2021){premiumSeasonNotice(y);return;} U.pc.year=y;applySeason(y);U.pc.realId=F1D[0]&&F1D[0][0];U.pc.teamId=TEAMS[0]&&TEAMS[0].id;render(); },
+  pcYear(d) { const y=+d.v; if((y===2014||y===2021)&&!f1IsAdmin()){premiumSeasonNotice(y);return;} U.pc.year=y;applySeason(y);U.pc.realId=F1D[0]&&F1D[0][0];U.pc.teamId=TEAMS[0]&&TEAMS[0].id;render(); },
   pcKind(d) { U.pc.kind=d.v;render(); },
   pcFieldBtn(d) { U.pc[d.k]=d.k==='slot'?+d.v:d.v;render(); },
   pcCreate() { const e=createPilotCareer();if(e){toast(e,'bad');return;}U.scr='pilotcareer';U.tab={};const r=saveGame();if(!r.ok)toast(r.msg,'bad');render(); },
   pilotInterview(d) { const p=G.pilotProfile;if(G.wk.stage!==5||p.interviewRound===G.round)return;const gain=d.v==='team'?3:d.v==='rival'?2:1;p.rep=clamp(p.rep+gain,0,100);p.interviewRound=G.round;news(d.v==='team'?'Na entrevista, você valorizou o trabalho coletivo.':d.v==='rival'?'Na entrevista, você respondeu ao rival e aumentou a expectativa para a próxima disputa.':'Na entrevista, você manteve uma postura tranquila.','info');done(null,'Entrevista concluída. Reputação +'+gain+'.'); },
   pilotMoveAsk(d) { const t=G.teams[d.id];if(!t)return;confirmBox('Negociar com '+t.short+'?', 'Você trocará de equipe por meio de uma troca direta de assentos. A equipe atual receberá o piloto que você substituir.','pilotMoveDo',{id:d.id}); },
   pilotMoveDo(d) { closeModal();const e=transferPilot(d.id);if(e)toast(e,'bad');else toast('Contrato assinado. Você agora corre pela '+G.teams[G.teamId].short+'.','ok');autosave();U.scr='pilotcareer';render(); },
-  ncSet(d) { if(d.k==='year'&&( +d.v===2014||+d.v===2021)){premiumSeasonNotice(+d.v);return;} U.nc[d.k] = ['slot','year'].includes(d.k) ? +d.v : d.v; if(d.k==='year') applySeason(+d.v); render(); },
+  ncSet(d) { if(d.k==='year'&&( +d.v===2014||+d.v===2021)&&!f1IsAdmin()){premiumSeasonNotice(+d.v);return;} U.nc[d.k] = ['slot','year'].includes(d.k) ? +d.v : d.v; if(d.k==='year') applySeason(+d.v); render(); },
   ncNext() { const n = U.nc; applySeason(n.year || 2026); if (n.mode === 'official') { U.scr = 'ncTeam'; } else { draftMyTeam(n.slot, n.diff, Object.assign({}, n.custom)); U.scr = 'ncMy'; } render(); const w = $('.wiz'); if (w) w.scrollTop = 0; },
   ncCreate() { const n = U.nc; if (!n.team) return; newCareerOfficial(n.team, n.slot, n.diff, Object.assign({}, n.custom)); U.scr = 'home'; U.tab = {}; const r = saveGame(); if (!r.ok) toast(r.msg, 'bad'); render(); },
   myLogo(d) { P().logo = +d.v; render(); }, myEng(d) { const e = myTeamSetEngine(d.v); if (e) toast(e, 'bad'); render(); },
