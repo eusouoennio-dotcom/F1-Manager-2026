@@ -180,7 +180,29 @@ button.reference-card:hover{transform:skewX(-2deg) translateY(-7px);border-color
 .splash .version{position:absolute;z-index:2;right:18px;bottom:14px;color:#aab6c9;font-size:11px;letter-spacing:.08em}
 .splash .f1mark{position:absolute;z-index:2;left:18px;bottom:12px;color:#e9eef7;font-weight:900;font-style:italic;letter-spacing:.05em}
 
-.wiz{height:100vh;height:100dvh;overflow:auto;padding:22px 5vw 60px;background:radial-gradient(1200px 500px at 80% -10%,#14233f,transparent),var(--bg)}
+.wiz{position:relative;isolation:isolate;height:100vh;height:100dvh;overflow:auto;padding:28px 5vw 60px;background:#070c16}
+.wiz:before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse at 78% 22%,rgba(174,24,39,.22),transparent 36%),radial-gradient(ellipse at 18% 78%,rgba(28,68,112,.28),transparent 42%),linear-gradient(118deg,#050912 0%,#0b1423 48%,#090d17 100%)}
+.wiz:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.42;background:repeating-linear-gradient(128deg,transparent 0 110px,rgba(255,255,255,.025) 111px 113px,transparent 114px 220px),linear-gradient(105deg,transparent 0 56%,rgba(225,29,44,.12) 56.2%,transparent 57%);mask-image:linear-gradient(90deg,#000,transparent 92%)}
+.wiz>*{position:relative}
+.wiz>.row:first-child{padding:0 0 15px;border-bottom:1px solid #ffffff20;margin-bottom:18px}
+.wiz h1{font-size:clamp(23px,3vw,34px);font-weight:950;letter-spacing:.045em;text-shadow:0 4px 18px #000;text-transform:uppercase}
+.wiz .card,.wiz .opt{background:linear-gradient(145deg,rgba(22,34,54,.96),rgba(9,15,26,.96));border-color:#64758d55;box-shadow:0 12px 32px #0005}
+.wiz .card{border-top:2px solid #bd2432}
+.wiz .opt{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease,background .22s ease}
+.wiz .opt:hover{transform:translateY(-3px);border-color:#e72a3a;box-shadow:0 12px 28px #0008,0 0 18px #e72a3a22}
+.wiz .opt.on{border-color:#ed2636;box-shadow:inset 0 0 0 1px #ed2636,0 0 22px #ed263622}
+@keyframes f1MenuEnter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes f1Ambient{0%,100%{background-position:0 0,0 0,0 0}50%{background-position:24px -12px,-18px 14px,0 0}}
+.menu-reference{position:relative;isolation:isolate;min-height:100vh;min-height:100dvh;overflow:hidden;background:#070b13;animation:f1MenuEnter .7s cubic-bezier(.2,.7,.2,1) both}
+.menu-reference>.bg{filter:saturate(1.08) contrast(1.12);transform:scale(1.06);animation:f1Ambient 18s ease-in-out infinite}
+.menu-reference .reference-overlay{background:linear-gradient(105deg,rgba(3,7,14,.94) 0%,rgba(4,9,18,.72) 39%,rgba(5,10,19,.18) 78%,rgba(3,6,12,.58)),linear-gradient(0deg,rgba(3,6,12,.94),transparent 35%,rgba(3,6,12,.22))}
+.reference-cards{perspective:1100px}
+.reference-card{background:linear-gradient(150deg,#1b2b43,#0a111e 68%,#15101a);border:1px solid #aeb8c755;box-shadow:0 18px 42px #0009;transition:transform .32s cubic-bezier(.2,.75,.2,1),border-color .25s,box-shadow .3s;animation:f1MenuEnter .65s both}
+.reference-card:nth-child(2){animation-delay:.08s}.reference-card:nth-child(3){animation-delay:.16s}.reference-card:nth-child(4){animation-delay:.24s}
+.reference-card:hover{transform:skewX(-2deg) translateY(-10px) scale(1.015);border-color:#f12a3b;box-shadow:0 24px 48px #000b,0 0 28px #e51d2c55}
+.reference-card-image{background:radial-gradient(ellipse at 72% 28%,#b52a3b66,transparent 34%),linear-gradient(145deg,transparent 20%,#30435e 21%,#111d30 48%,#080d17 80%);overflow:hidden}
+.reference-card-image:before{inset:0;background:repeating-linear-gradient(166deg,transparent 0 30px,#ffffff13 31px 33px,transparent 34px 70px),linear-gradient(115deg,transparent 36%,#e51b2b66 36.5% 38%,transparent 38.5% 58%,#ffffff16 58.5% 59%,transparent 59.5%);clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}
+@media(prefers-reduced-motion:reduce){.menu-reference,.reference-card,.menu-reference>.bg{animation:none!important;transition:none!important}}
 .wiz h1{font-size:24px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
 .opt{background:var(--pn);border:1px solid var(--ln);border-radius:6px;padding:14px;text-align:left;cursor:pointer;transition:border-color .15s}
 .opt:hover{border-color:#4a6491}.opt.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
@@ -1642,9 +1664,6 @@ function mpScreen(){
 }
 
 const MENUS = {
-  splash() {
-    return `<div class="splash">${MENU_ART}<div class="intro"><div class="intro-title">F1 <span>Manager</span>2026</div><div class="intro-sub">Gerencie · Desenvolva · Vença</div><button class="start" data-a="startGame">Tocar para iniciar&nbsp; »</button><div class="row" style="justify-content:center;margin-top:16px;gap:8px;flex-wrap:wrap"><button class="btn" data-a="loginGoogle">Entrar com Google</button><button class="btn" data-a="loginFacebook">Entrar com Facebook</button><button class="btn ghost" data-a="logoutFirebase">Sair</button></div><div class="small muted" data-firebase-status style="margin-top:8px">${(fbUser?(fbUser.displayName||fbUser.email||'Conectado'):(fbAuth?'Não conectado':'Firebase indisponível'))}</div></div><div class="f1mark">F1 MANAGER</div><div class="version">F1 MANAGER 2026 · v1.0.0</div></div>`;
-  },
   multiplayer() { return mpScreen(); },
   menu() {
     const resumeAvailable = [1, 2, 3].some(i => { const s = slotSummary(i); return !s.empty && !s.bad; });
@@ -2150,7 +2169,7 @@ window.addEventListener('error', e => { try { toast('Erro inesperado: ' + (e.mes
 loadCfg();
 if(ACCESS_MODE==='multiplayer'){const savedMP=mpReadSession();if(savedMP){MP.room=savedMP.room;MP.role=savedMP.role;MP.phase='lobby';MP.season=savedMP.season;MP.mode=savedMP.mode;MP.teams=savedMP.teams||{};MP.confirmed=savedMP.confirmed||{};MP.championship=savedMP.championship||null;if(MP.season)applySeason(MP.season);const savedCareer=readSlot(1);if(savedCareer.g&&savedCareer.g.mpCareer&&savedCareer.g.mpRoom===MP.room&&savedCareer.g.teamId===MP.teams[MP.role]){G=savedCareer.g;ensureRegulation();if(!G.calendarEra)G.calendarEra=G.year;applySeason(G.year||MP.season,G.calendarEra);}}}
 if (ACCESS_MODE === 'multiplayer') U.scr = 'multiplayer';
-else U.scr = 'splash';
+else U.scr = 'menu';
 render();
 
 </script>
