@@ -70,6 +70,42 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .menu .mbtn:hover:not(:disabled){transform:translateX(6px);background:#1a2a48}.menu .mbtn:disabled{opacity:.45;cursor:not-allowed;border-left-color:#555}
 .menu .mbtn small{display:block;font-weight:400;font-size:11px;color:var(--mu);letter-spacing:.04em;text-transform:none}
 .menu .foot{position:absolute;left:7vw;right:16px;bottom:10px;font-size:11px;color:#6d7c93}
+/* menu principal — linguagem visual inspirada nas apresentações de F1 Manager 2020/2021 */
+.menu-f1{isolation:isolate;background:#070b13}
+.menu-f1>.bg{filter:saturate(.82) contrast(1.08);transform:scale(1.015)}
+.menu-f1 .menu-shade{position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,rgba(4,8,15,.98) 0%,rgba(5,10,19,.94) 34%,rgba(5,10,19,.58) 63%,rgba(5,10,19,.12) 100%),linear-gradient(0deg,rgba(3,6,12,.9),transparent 25%,rgba(3,6,12,.25))}
+.f1-menu-top{position:absolute;z-index:2;top:0;left:0;right:0;min-height:86px;padding:18px 4.5vw;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff20;background:linear-gradient(180deg,#050912c9,transparent)}
+.f1-menu-logo{font-size:25px;line-height:.9;font-weight:950;font-style:italic;letter-spacing:-.04em;color:#fff}
+.f1-menu-logo b{color:#ed1c2b}.f1-menu-logo small{display:block;margin-top:8px;font-size:9px;font-style:normal;letter-spacing:.25em;color:#aab5c7}
+.f1-menu-user{display:flex;align-items:center;gap:8px;color:#c4cede;font-size:11px}
+.f1-menu-user button{padding:8px 11px;background:#111d30d9;border:1px solid #52617a;color:#e8edf5;font-size:10px;font-weight:800;letter-spacing:.08em}
+.f1-menu-main{position:relative;z-index:1;margin-left:7vw;padding:125px 0 90px;width:min(560px,88vw)}
+.f1-menu-kicker{font-size:11px;font-weight:800;letter-spacing:.3em;color:#ed2937}
+.f1-menu-main h1{margin:14px 0 8px;font-size:clamp(36px,5.2vw,66px);line-height:.91;letter-spacing:-.045em;font-weight:950;font-style:italic;color:#fff}
+.f1-menu-main h1 em{font-style:italic;color:#ed1c2b}
+.f1-menu-sub{margin:14px 0 27px;color:#b5c0d1;font-size:14px;letter-spacing:.04em}
+.f1-menu-options{display:flex;flex-direction:column;gap:7px}
+.f1-menu-option{display:flex;align-items:center;gap:16px;width:100%;min-height:68px;padding:10px 16px;text-align:left;color:#f4f6fa;background:linear-gradient(100deg,rgba(19,31,49,.96),rgba(12,20,33,.83));border:1px solid #ffffff20;border-left:3px solid #52617a;clip-path:polygon(0 0,100% 0,100% 82%,97% 100%,0 100%);transition:background .15s,border-color .15s,transform .15s}
+.f1-menu-option:hover:not(:disabled){background:linear-gradient(100deg,#263b5b,#111d30);border-left-color:#ed1c2b;transform:translateX(5px)}
+.f1-menu-option.primary{border-left-color:#ed1c2b;background:linear-gradient(100deg,rgba(91,17,28,.96),rgba(19,29,46,.92))}
+.f1-menu-option:disabled{opacity:.42;cursor:not-allowed}
+.option-no{width:28px;flex:none;color:#ed3542;font-size:16px;font-weight:900;font-style:italic}
+.option-copy{display:block;flex:1}.option-copy strong{display:block;font-size:13px;letter-spacing:.09em;font-weight:850}.option-copy small{display:block;margin-top:5px;color:#aebbd0;font-size:11px;letter-spacing:.01em}
+.option-arrow{font-size:27px;font-weight:300;color:#ed3542}
+.f1-menu-option.compact{min-height:52px}
+.f1-menu-bottom{position:absolute;z-index:1;left:4.5vw;right:4.5vw;bottom:30px;display:flex;justify-content:space-between;color:#8794a9;font-size:9px;font-weight:800;letter-spacing:.17em}
+.menu-f1 .foot{z-index:1;left:4.5vw;right:4.5vw;bottom:9px;font-size:9px;color:#657187}
+@media(max-width:700px){
+ .f1-menu-top{padding:14px 5vw;align-items:flex-start;gap:10px}.f1-menu-logo{font-size:21px}
+ .f1-menu-user{max-width:58%;flex-wrap:wrap;justify-content:flex-end;font-size:9px}.f1-menu-user button{padding:6px 8px;font-size:9px}
+ .menu-f1 .menu-shade{background:linear-gradient(90deg,rgba(4,8,15,.97),rgba(4,8,15,.76)),linear-gradient(0deg,rgba(3,6,12,.88),transparent 55%)}
+ .f1-menu-main{margin-left:5vw;padding:125px 0 100px;width:90vw}
+ .f1-menu-main h1{font-size:clamp(38px,10vw,58px)}
+ .f1-menu-option{min-height:65px;padding:9px 11px;gap:10px}
+ .option-copy strong{font-size:11px}.option-copy small{font-size:10px}
+ .f1-menu-bottom{bottom:34px;font-size:8px;letter-spacing:.08em}
+ .menu-f1 .foot{font-size:8px}
+}
 /* tela inicial */
 .splash{position:relative;min-height:100vh;min-height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;background:#050810}
 .splash>.bg{position:absolute;inset:0;width:100%;height:100%;opacity:.92}
@@ -1551,13 +1587,21 @@ const MENUS = {
   multiplayer() { return mpScreen(); },
   menu() {
     const any = [1, 2, 3].some(i => !slotSummary(i).empty);
-    return `<div class="menu">${MENU_ART}<div class="box"><div class="title">F1 <b>Manager</b></div><div class="tagl">Gerencie. Desenvolva. Vença.</div>
-    <button class="mbtn" data-a="ncStart">Nova Carreira de Equipe<small>SinglePlayer: equipe oficial ou MyTeam</small></button>
-    <button class="mbtn" data-a="pcStart">Carreira de Piloto<small>SinglePlayer: crie seu piloto ou escolha um nome real</small></button>
-    <button class="mbtn" data-a="slots" ${any ? '' : 'disabled'}>Continuar Carreira<small>${any ? 'Carregar um dos espaços de salvamento' : 'Nenhuma carreira salva'}</small></button>
-    <button class="mbtn" data-a="loginGoogle">Entrar com Google<small>Salvar carreiras na nuvem</small></button><button class="mbtn" data-a="loginFacebook">Entrar com Facebook<small>Autenticação com Facebook</small></button><button class="mbtn" data-a="logoutFirebase">Sair da conta<small><span data-firebase-status>${(fbUser?(fbUser.displayName||fbUser.email||'Conectado'):(fbAuth?'Não conectado':'Firebase indisponível'))}</span></small></button><button class="mbtn" data-a="settings">Configurações<small>Velocidade padrão, salvamento automático e dados</small></button>
-    <button class="mbtn" data-a="showIntro">Tela inicial<small>Voltar à tela de abertura do F1 Manager 2026</small></button></div>
-    <div class="foot">Projeto independente de fãs, sem vínculo com a Formula 1, a FIA, as equipes ou a Frontier Developments. Nomes reais usados apenas como referência esportiva; atributos, valores e traçados são estimativas do jogo.</div></div>`;
+    const account=(fbUser?(fbUser.displayName||fbUser.email||'Conectado'):(fbAuth?'Não conectado':'Firebase indisponível'));
+    return `<div class="menu menu-f1">${MENU_ART}
+      <div class="menu-shade"></div>
+      <header class="f1-menu-top"><div class="f1-menu-logo">F1 <b>MANAGER</b><small>2026 WORLD CHAMPIONSHIP</small></div><div class="f1-menu-user"><span data-firebase-status>${esc(account)}</span><button data-a="loginGoogle">GOOGLE</button><button data-a="loginFacebook">FACEBOOK</button><button data-a="logoutFirebase">SAIR</button></div></header>
+      <main class="f1-menu-main"><div class="f1-menu-kicker">BEM-VINDO AO PADDOCK</div><h1>O SEU CAMINHO<br><em>ATÉ A VITÓRIA</em></h1><p class="f1-menu-sub">A temporada começa agora.</p>
+        <nav class="f1-menu-options">
+          <button class="f1-menu-option primary" data-a="ncStart"><span class="option-no">01</span><span class="option-copy"><strong>NOVA CARREIRA DE EQUIPE</strong><small>Assuma uma equipe ou construa a sua própria.</small></span><b class="option-arrow">›</b></button>
+          <button class="f1-menu-option" data-a="pcStart"><span class="option-no">02</span><span class="option-copy"><strong>CARREIRA DE PILOTO</strong><small>Comece sua trajetória e conquiste seu lugar no grid.</small></span><b class="option-arrow">›</b></button>
+          <button class="f1-menu-option" data-a="slots" ${any?'':'disabled'}><span class="option-no">03</span><span class="option-copy"><strong>CONTINUAR CARREIRA</strong><small>${any?'Continue de onde você parou.':'Nenhuma carreira salva encontrada.'}</small></span><b class="option-arrow">›</b></button>
+          <button class="f1-menu-option compact" data-a="settings"><span class="option-no">⚙</span><span class="option-copy"><strong>CONFIGURAÇÕES</strong><small>Preferências e dados do jogo.</small></span><b class="option-arrow">›</b></button>
+        </nav>
+      </main>
+      <div class="f1-menu-bottom"><span>F1 MANAGER 2026</span><span>PROJETO INDEPENDENTE • SINGLEPLAYER</span></div>
+      <div class="foot">Projeto independente de fãs, sem vínculo com a Formula 1, a FIA, as equipes ou a Frontier Developments.</div>
+    </div>`;
   },
   slots() {
     return `<div class="wiz"><div class="row"><h1>Continuar carreira</h1><span class="sp"></span><button class="btn" data-a="menu">Voltar</button></div><p class="muted">Escolha um espaço de salvamento.${Store.test() ? '' : ' <b class="warn">O navegador bloqueou o armazenamento local: o progresso vale apenas até fechar esta aba.</b>'}</p><div class="grid g3 mt">${[1, 2, 3].map(i => {
