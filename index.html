@@ -1673,20 +1673,89 @@ function mpScreen(){
  return `<div class="wiz"><div class="row"><h1>Multiplayer — sala P2P</h1><span class="sp"></span><button class="btn" data-a="menu">Voltar</button></div><p class="muted">Conexão direta entre os dois dispositivos. Nenhum computador atua como servidor.</p>${MP.error?'<div class="note bad">'+esc(MP.error)+'</div>':''}<div class="grid g2 mt"><div class="card"><h3>Criar sala</h3><label class="small muted">Seu nome</label><input id="mpName" type="text" maxlength="20" value="${esc(MP.name)}" placeholder="Seu nome"><p><button class="btn pri" data-a="mpConnect" data-mode="host">Criar sala</button></p></div><div class="card"><h3>Entrar em uma sala</h3><label class="small muted">Código da sala</label><input id="mpRoom" type="text" maxlength="6" placeholder="ABC123" style="text-transform:uppercase"><p><button class="btn pri" data-a="mpConnect" data-mode="join">Conectar</button></p></div></div><div class="card mt"><h3>Estado da conexão</h3><p><b>${esc(MP.status)}</b></p>${MP.room?'<p>Código: <b style="font-size:24px;letter-spacing:4px">'+esc(MP.room)+'</b> <button class="btn sm" data-a="mpCopyRoom">Copiar</button></p>':''}${MP.players.length?'<div class="inbox">'+MP.players.map(p=>'<div>'+esc(p.name)+' — '+(p.ready?'Pronto':'Conectado')+'</div>').join('')+'</div>':'<p class="muted small">Aguardando conexão.</p>'}${online?'<div class="row mt"><button class="btn pri" data-a="mpReady">'+(MP.ready?'Cancelar pronto':'Estou pronto')+'</button><button class="btn" data-a="mpPing">Testar latência</button><span class="small muted">'+(MP.latency==null?'':MP.latency+' ms')+'</span><button class="btn" data-a="mpLeave">Sair</button></div>':''}</div><div class="card mt"><h3>Chat da sala</h3><div class="inbox" style="min-height:70px;max-height:180px;overflow:auto">${MP.chat.length?MP.chat.map(m=>'<div><b>'+esc(m.name)+':</b> '+esc(m.text)+'</div>').join(''):'<span class="muted small">As mensagens aparecerão aqui.</span>'}</div><div class="row mt"><input id="mpChatText" maxlength="240" placeholder="Digite uma mensagem..." style="flex:1" ${online?'':'disabled'}><button class="btn pri" data-a="mpChat" ${online?'':'disabled'}>Enviar</button></div></div><p class="note">Sala, presença, pronto, chat, ping e seleção sincronizada de temporada, modo e equipes. A carreira compartilhada e a sincronização das corridas ainda não estão prontas.</p></div>`;
 }
 
+
+/* ===================== DESAFIO SEMANAL / FIRESTORE ===================== */
+const WEEKLY_CHALLENGE = { active:null, ranking:[], history:[], loading:false, error:'' };
+function challengeWeekId(date=new Date()){
+  const d=new Date(date); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day);
+  const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dd=String(d.getDate()).padStart(2,'0');
+  return y+'-'+m+'-'+dd;
+}
+function challengeDateInput(date){const d=new Date(date);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function challengeBrazilToday(){
+  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const o={};parts.forEach(p=>o[p.type]=p.value);return new Date(Number(o.year),Number(o.month)-1,Number(o.day),12);
+}
+function challengeWeekRange(){
+  const now=challengeBrazilToday(), monday=new Date(now),day=(now.getDay()+6)%7;
+  monday.setDate(now.getDate()-day);
+  const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
+  return {start:challengeDateInput(monday),end:challengeDateInput(sunday),id:challengeWeekId(monday)};
+}
+function challengeEsc(v){return esc(String(v==null?'':v));}
+async function challengeLoad(){
+  if(!f1IsAdmin()||!fbDb)return;
+  WEEKLY_CHALLENGE.loading=true;WEEKLY_CHALLENGE.error='';
+  try{
+    const range=challengeWeekRange();
+    const active=await fbDb.collection('weeklyChallenges').doc(range.id).get();
+    WEEKLY_CHALLENGE.active=active.exists?Object.assign({id:active.id},active.data()):null;
+    const ranking=await fbDb.collection('weeklyChallengeResults').where('weekId','==',range.id).get();
+    WEEKLY_CHALLENGE.ranking=ranking.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>(Number(b.points)||0)-(Number(a.points)||0)).slice(0,10);
+    const history=await fbDb.collection('weeklyChallenges').limit(30).get();
+    WEEKLY_CHALLENGE.history=history.docs.map(x=>Object.assign({id:x.id},x.data())).sort((a,b)=>String(b.startDate||'').localeCompare(String(a.startDate||''))).slice(0,10);
+  }catch(e){WEEKLY_CHALLENGE.error=e.code==='permission-denied'?'Permissão negada pelo Firestore. Publique as regras de firestore.rules no Console Firebase.':(e.message||String(e));}
+  finally{WEEKLY_CHALLENGE.loading=false;if(U.scr==='challengeAdmin')render();}
+}
+async function challengePublish(){
+  if(!f1IsAdmin()||!fbDb){toast('Acesso ADM e conexão com Firestore são necessários.','bad');return;}
+  const title=$('#challengeTitle')?.value.trim(),season=Number($('#challengeSeason')?.value),team=$('#challengeTeam')?.value.trim(),objective=$('#challengeObjective')?.value.trim(),rounds=$('#challengeRounds')?.value.trim(),startDate=$('#challengeStart')?.value,endDate=$('#challengeEnd')?.value;
+  if(!title||!season||!team||!objective||!startDate||!endDate||endDate<startDate){toast('Preencha os campos do desafio e confira as datas.','bad');return;}
+  const weekId=challengeWeekId(challengeBrazilToday());
+  const data={weekId,title,season,team,objective,rounds,startDate,endDate,status:'published',pointsPerWin:100,doublePoints:50,timezone:'America/Sao_Paulo',updatedAt:firebase.firestore.FieldValue.serverTimestamp(),publishedAt:firebase.firestore.FieldValue.serverTimestamp(),publishedBy:fbUser.uid};
+  try{
+    await fbDb.collection('weeklyChallenges').doc(weekId).set(data,{merge:true});
+    toast('Desafio publicado no Firestore.','ok');await challengeLoad();
+  }catch(e){toast('Não foi possível publicar: '+(e.code==='permission-denied'?'permissão negada. Publique as regras do Firestore.':e.message),'bad');}
+}
+async function challengeUnpublish(){
+  if(!f1IsAdmin()||!fbDb)return;
+  const range=challengeWeekRange();
+  try{await fbDb.collection('weeklyChallenges').doc(range.id).set({status:'draft',updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});toast('Desafio retirado da publicação.','ok');await challengeLoad();}
+  catch(e){toast('Falha ao alterar publicação: '+e.message,'bad');}
+}
+
 const MENUS = {
   multiplayer() { return mpScreen(); },
   challengeAdmin() {
     if (!f1IsAdmin()) { U.scr='menu'; return this.menu(); }
+    const range=challengeWeekRange(),active=WEEKLY_CHALLENGE.active,ranking=WEEKLY_CHALLENGE.ranking,history=WEEKLY_CHALLENGE.history;
+    const status=active&&active.status==='published'?'Publicado':active?'Rascunho':'Não publicado';
     return `<div class="wiz"><div class="row"><div><h1>Modo Desafio Semanal</h1><p class="muted">Painel exclusivo do administrador</p></div><span class="sp"></span><span class="tag r">ACESSO ADM</span><button class="btn" data-a="challengeBack">Voltar ao menu</button></div>
-      <div class="card mt" style="border-top:3px solid var(--red)"><h3>Área administrativa</h3><div class="big">Acesso liberado</div><p class="muted">Esta conta pode acessar a área de administração do Modo Desafio para acompanhar a preparação e testar as próximas etapas.</p></div>
       <div class="grid g3 mt">
-        <div class="card"><h3>Desafio da semana</h3><div class="big">Não publicado</div><p class="muted">A criação e publicação automática do desafio ainda precisam ser conectadas ao backend.</p></div>
-        <div class="card"><h3>Ranking global</h3><div class="big">Aguardando Firestore</div><p class="muted">A pontuação semanal ficará isolada dos pontos de carreira e campeonato.</p></div>
-        <div class="card"><h3>Histórico</h3><div class="big">Aguardando configuração</div><p class="muted">O histórico semanal será armazenado para consulta dos resultados anteriores.</p></div>
+        <div class="card"><h3>Desafio da semana</h3><div class="big">${challengeEsc(status)}</div><p class="muted">${active?challengeEsc(active.title):'Nenhum desafio cadastrado para esta semana.'}</p><p class="small muted">${range.start} até ${range.end} · Semana ${range.id}</p></div>
+        <div class="card"><h3>Ranking global</h3><div class="big">${ranking.length}/10</div><p class="muted">Resultados registrados nesta semana.</p></div>
+        <div class="card"><h3>Histórico</h3><div class="big">${history.length}</div><p class="muted">Desafios encontrados no Firestore.</p></div>
       </div>
-      <div class="card mt"><h3>Regras já definidas</h3><p>• 100 pontos por vitória no desafio.</p><p>• Bônus de 50 pontos por dobradinha.</p><p>• Ranking global TOP 10, separado da pontuação normal do jogo.</p><p class="note">Acesso administrativo liberado nesta tela. A execução real dos desafios, o salvamento global e o agendamento semanal ainda não estão ativos.</p></div>
+      ${WEEKLY_CHALLENGE.error?'<div class="card mt"><p class="bad">'+challengeEsc(WEEKLY_CHALLENGE.error)+'</p></div>':''}
+      <div class="card mt"><div class="row"><h3 style="margin:0">Criar / publicar desafio</h3><span class="sp"></span><button class="btn sm" data-a="challengeRefresh">${WEEKLY_CHALLENGE.loading?'Atualizando…':'Atualizar dados'}</button></div>
+        <div class="grid g2 mt">
+          <label>Título<input id="challengeTitle" type="text" maxlength="90" placeholder="Ex.: Reta final — Ferrari 2014" style="width:100%"></label>
+          <label>Temporada<input id="challengeSeason" type="number" min="1950" max="2035" value="2014" style="width:100%"></label>
+          <label>Equipe<input id="challengeTeam" type="text" maxlength="60" value="Ferrari" style="width:100%"></label>
+          <label>Corridas / etapas<input id="challengeRounds" type="text" maxlength="180" placeholder="Austin, Interlagos e Abu Dhabi" style="width:100%"></label>
+          <label>Início<input id="challengeStart" type="date" value="${range.start}" style="width:100%"></label>
+          <label>Fim<input id="challengeEnd" type="date" value="${range.end}" style="width:100%"></label>
+        </div>
+        <label style="display:block;margin-top:10px">Objetivo do desafio<textarea id="challengeObjective" rows="3" maxlength="500" placeholder="Descreva o que o jogador precisa cumprir." style="width:100%;background:#0a1322;border:1px solid var(--ln);border-radius:4px;padding:9px;color:var(--tx)"></textarea></label>
+        <p class="note">Pontuação do ranking semanal: 100 pontos por vitória + 50 por dobradinha. Esses pontos não alteram campeonato nem carreira.</p>
+        <div class="row mt"><button class="btn pri" data-a="challengePublish">Publicar desafio da semana</button><button class="btn" data-a="challengeUnpublish" ${active&&active.status==='published'?'':'disabled'}>Retirar publicação</button></div>
+      </div>
+      <div class="card mt"><h3>Ranking global — TOP 10</h3><div class="tw"><table><thead><tr><th>Pos.</th><th>Conta</th><th>Piloto</th><th>Desafio concluído</th><th class="num">Pontos</th></tr></thead><tbody>${ranking.length?ranking.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+challengeEsc(r.accountName||'Jogador')+'</td><td>'+challengeEsc(r.driverName||'—')+'</td><td>'+challengeEsc(r.completed?'Sim':(r.completionLabel||'Em andamento'))+'</td><td class="num">'+(Number(r.points)||0)+'</td></tr>').join(''):'<tr><td colspan="5" class="muted">Nenhum resultado registrado nesta semana.</td></tr>'}</tbody></table></div></div>
+      <div class="card mt"><h3>Histórico de desafios</h3><div class="tw"><table><thead><tr><th>Semana</th><th>Desafio</th><th>Temporada</th><th>Equipe</th><th>Status</th></tr></thead><tbody>${history.length?history.map(h=>'<tr><td>'+challengeEsc(h.weekId||h.id)+'</td><td>'+challengeEsc(h.title||'—')+'</td><td>'+challengeEsc(h.season||'—')+'</td><td>'+challengeEsc(h.team||'—')+'</td><td>'+challengeEsc(h.status||'—')+'</td></tr>').join(''):'<tr><td colspan="5" class="muted">Histórico vazio.</td></tr>'}</tbody></table></div></div>
+      <p class="note">O painel já consulta e grava desafios no Firestore. A publicação automática de segunda-feira e a validação dos resultados diretamente nas corridas ainda exigem Cloud Functions / Cloud Scheduler e integração ao simulador.</p>
     </div>`;
-  },
+  }
   menu() {
     const resumeAvailable = [1, 2, 3].some(i => { const s = slotSummary(i); return !s.empty && !s.bad; });
     const account=(fbUser?(fbUser.displayName||fbUser.email||'Conectado'):(fbAuth?'Não conectado':'Firebase indisponível'));
@@ -2075,7 +2144,10 @@ function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); comple
 
 /* ===================== AÇÕES ===================== */
 const A = {
-  challengeAdmin() { if(!f1IsAdmin()){toast('Acesso restrito ao administrador.','bad');U.scr='menu';render();return;} U.scr='challengeAdmin';render(); },
+  challengeAdmin() { if(!f1IsAdmin()){toast('Acesso restrito ao administrador.','bad');U.scr='menu';render();return;} U.scr='challengeAdmin';render();challengeLoad(); },
+  challengeRefresh() { challengeLoad(); },
+  challengePublish() { challengePublish(); },
+  challengeUnpublish() { challengeUnpublish(); },
   challengeBack() { U.scr='menu';render(); },
   startGame() { U.scr='menu'; render(); },
   loginGoogle() { f1Login('google'); }, loginFacebook() { f1Login('facebook'); }, logoutFirebase() { f1Logout(); },
