@@ -1675,6 +1675,18 @@ function mpScreen(){
 
 const MENUS = {
   multiplayer() { return mpScreen(); },
+  challengeAdmin() {
+    if (!f1IsAdmin()) { U.scr='menu'; return this.menu(); }
+    return `<div class="wiz"><div class="row"><div><h1>Modo Desafio Semanal</h1><p class="muted">Painel exclusivo do administrador</p></div><span class="sp"></span><span class="tag r">ACESSO ADM</span><button class="btn" data-a="challengeBack">Voltar ao menu</button></div>
+      <div class="card mt" style="border-top:3px solid var(--red)"><h3>Área administrativa</h3><div class="big">Acesso liberado</div><p class="muted">Esta conta pode acessar a área de administração do Modo Desafio para acompanhar a preparação e testar as próximas etapas.</p></div>
+      <div class="grid g3 mt">
+        <div class="card"><h3>Desafio da semana</h3><div class="big">Não publicado</div><p class="muted">A criação e publicação automática do desafio ainda precisam ser conectadas ao backend.</p></div>
+        <div class="card"><h3>Ranking global</h3><div class="big">Aguardando Firestore</div><p class="muted">A pontuação semanal ficará isolada dos pontos de carreira e campeonato.</p></div>
+        <div class="card"><h3>Histórico</h3><div class="big">Aguardando configuração</div><p class="muted">O histórico semanal será armazenado para consulta dos resultados anteriores.</p></div>
+      </div>
+      <div class="card mt"><h3>Regras já definidas</h3><p>• 100 pontos por vitória no desafio.</p><p>• Bônus de 50 pontos por dobradinha.</p><p>• Ranking global TOP 10, separado da pontuação normal do jogo.</p><p class="note">Acesso administrativo liberado nesta tela. A execução real dos desafios, o salvamento global e o agendamento semanal ainda não estão ativos.</p></div>
+    </div>`;
+  },
   menu() {
     const resumeAvailable = [1, 2, 3].some(i => { const s = slotSummary(i); return !s.empty && !s.bad; });
     const account=(fbUser?(fbUser.displayName||fbUser.email||'Conectado'):(fbAuth?'Não conectado':'Firebase indisponível'));
@@ -1687,7 +1699,7 @@ const MENUS = {
       <main class="reference-cards">
         <section class="reference-card career-card"><span class="reference-card-image"></span><span class="reference-card-content"><strong>CARREIRA</strong><small>Gerencie uma equipe de F1 e lute pelo campeonato.</small></span><button class="reference-card-action" data-a="ncStart"><b>A</b> NOVA CARREIRA <i>›</i></button><button class="reference-card-resume" data-a="resumeCareer" ${resumeAvailable ? '' : 'disabled'}>CONTINUAR CARREIRA <i>›</i></button></section>
         <button class="reference-card myteam-card" data-a="myTeamStart"><span class="reference-card-symbol">M<span>1</span></span><span class="reference-card-content"><strong>MYTEAM</strong><small>Crie sua própria equipe e leve-a ao topo.</small></span><span class="reference-card-arrow">›</span></button>
-        <div class="reference-card challenge-card unavailable"><span class="reference-card-symbol">♜</span><span class="reference-card-content"><strong>DESAFIO</strong><small>Enfrente desafios especiais e dispute o ranking semanal.</small></span><span class="reference-card-arrow">EM BREVE</span></div>
+        ${f1IsAdmin()?'<button class="reference-card challenge-card" data-a="challengeAdmin"><span class="reference-card-symbol">♜</span><span class="reference-card-content"><strong>DESAFIO</strong><small>Painel administrativo do desafio semanal.</small></span><span class="reference-card-arrow">ACESSAR ADM ›</span></button>':'<div class="reference-card challenge-card unavailable"><span class="reference-card-symbol">♜</span><span class="reference-card-content"><strong>DESAFIO</strong><small>Enfrente desafios especiais e dispute o ranking semanal.</small></span><span class="reference-card-arrow">EM BREVE</span></div>'}
         <button class="reference-card pilot-card" data-a="pcStart"><span class="reference-card-symbol">🏁</span><span class="reference-card-content"><strong>CARREIRA DE PILOTO</strong><small>Entre no grid, dispute corridas e construa sua trajetória.</small></span><span class="reference-card-arrow">›</span></button>
         <button class="reference-card settings-card" data-a="settings"><span class="reference-card-symbol">⚙</span><span class="reference-card-content"><strong>CONFIGURAÇÕES</strong><small>Ajuste o jogo do seu jeito.</small></span><span class="reference-card-arrow">›</span></button>
       </main>
@@ -2063,6 +2075,8 @@ function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); comple
 
 /* ===================== AÇÕES ===================== */
 const A = {
+  challengeAdmin() { if(!f1IsAdmin()){toast('Acesso restrito ao administrador.','bad');U.scr='menu';render();return;} U.scr='challengeAdmin';render(); },
+  challengeBack() { U.scr='menu';render(); },
   startGame() { U.scr='menu'; render(); },
   loginGoogle() { f1Login('google'); }, loginFacebook() { f1Login('facebook'); }, logoutFirebase() { f1Logout(); },
   showIntro() { U.scr='splash'; render(); },
