@@ -2093,7 +2093,7 @@ const A = {
   myPick(d) { const e = myTeamPick(d.id, d.r); if (e) toast(e, 'bad'); keepScroll('.wiz', render); },
   myFinal() { const e = finalizeMyTeam(); if (e) { toast(e, 'bad'); return; } U.scr = 'home'; U.tab = {}; const r = saveGame(); if (!r.ok) toast(r.msg, 'bad'); render(); },
   sign(d) { const e = signSponsor(d.id); if (e) toast(e, 'bad'); else if (!G.draft) { toast('Contrato assinado.', 'ok'); autosave(); } keepScroll('.wiz', render); },
-  resumeCareer() { const saves=[1,2,3].map(slot=>({slot,summary:slotSummary(slot)})).filter(x=>!x.summary.empty&&!x.summary.bad).sort((a,b)=>(b.summary.when||0)-(a.summary.when||0)); if(!saves.length){toast('Nenhuma carreira salva encontrada.','bad');render();return;} const r=loadGame(saves[0].slot); if(!r.ok){toast(r.msg,'bad');return;} U.tab={}; U.scr=G.mode==='drivercareer'?'pilotcareer':'home'; toast('Última carreira salva carregada.','ok'); render(); },
+  resumeCareer() { U.scr='slots'; render(); },
   load(d) { const r = loadGame(+d.s); if (!r.ok) { toast(r.msg, 'bad'); return; } U.tab = {}; U.scr = G.mode==='drivercareer'?'pilotcareer':'home'; render(); },
   delSlot(d) { confirmBox('Apagar espaço ' + d.s, 'Os dados deste espaço de salvamento serão removidos de forma permanente.', 'delSlotDo', { s: d.s }); },
   delSlotDo(d) { deleteSlot(+d.s); closeModal(); if (G && !G.draft && G.slot === +d.s) { G = null; U.scr = 'menu'; } render(); },
