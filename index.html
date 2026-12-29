@@ -132,7 +132,11 @@ button.reference-card:hover{transform:skewX(-2deg) translateY(-7px);border-color
 .reference-card-content{position:relative;z-index:1;padding:0 20px 20px}
 .reference-card-content strong{display:block;font-size:clamp(20px,2.2vw,31px);font-weight:950;font-style:italic;letter-spacing:-.035em}
 .reference-card-content small{display:block;max-width:230px;margin-top:7px;color:#d4d9e2;font-size:14px;line-height:1.25}
-.reference-card-action{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:12px 15px;background:#ed1725;font-size:14px;font-weight:800}
+.reference-card-action{position:relative;z-index:1;display:flex;align-items:center;gap:10px;width:100%;padding:12px 15px;background:#ed1725;border:0;color:#fff;text-align:left;font-size:14px;font-weight:800;cursor:pointer}
+.reference-card-resume{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:11px 15px;background:#111d30;border:1px solid #ffffff35;border-top:0;color:#f1f4f9;text-align:left;font-size:11px;font-weight:850;letter-spacing:.06em;cursor:pointer;transition:background .18s,border-color .18s}
+.reference-card-resume:hover:not(:disabled){background:#263b5b;border-color:#ed1c2b}
+.reference-card-resume:disabled{opacity:.48;cursor:not-allowed}
+.reference-card-resume i{font-size:20px;font-style:normal;color:#ed3542}
 .reference-card-action b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:white;color:#e31827}
 .reference-card-action i{margin-left:auto;font-size:26px;font-style:normal}
 .reference-card-symbol{position:absolute;top:35px;left:0;right:0;text-align:center;font-size:74px;font-weight:900;color:#f1f3f7}
@@ -1643,7 +1647,7 @@ const MENUS = {
   },
   multiplayer() { return mpScreen(); },
   menu() {
-    const any = [1, 2, 3].some(i => !slotSummary(i).empty);
+    const resumeAvailable = [1, 2, 3].some(i => { const s = slotSummary(i); return !s.empty && !s.bad; });
     const account=(fbUser?(fbUser.displayName||fbUser.email||'Conectado'):(fbAuth?'Não conectado':'Firebase indisponível'));
     return `<div class="menu menu-reference">${MENU_ART}<div class="reference-overlay"></div>
       <header class="reference-header">
@@ -1652,7 +1656,7 @@ const MENUS = {
       </header>
       <nav class="reference-nav"><button class="active" data-a="menu">INÍCIO</button><button data-a="settings">CONFIGURAÇÕES</button><button data-a="about">INFORMAÇÕES</button><button data-a="logoutFirebase">SAIR</button></nav>
       <main class="reference-cards">
-        <button class="reference-card career-card" data-a="ncStart"><span class="reference-card-image"></span><span class="reference-card-content"><strong>CARREIRA</strong><small>Gerencie uma equipe de F1 e lute pelo campeonato.</small></span><span class="reference-card-action"><b>A</b> Selecionar <i>›</i></span></button>
+        <section class="reference-card career-card"><span class="reference-card-image"></span><span class="reference-card-content"><strong>CARREIRA</strong><small>Gerencie uma equipe de F1 e lute pelo campeonato.</small></span><button class="reference-card-action" data-a="ncStart"><b>A</b> NOVA CARREIRA <i>›</i></button><button class="reference-card-resume" data-a="slots" ${resumeAvailable ? '' : 'disabled'}>CONTINUAR CARREIRA <i>›</i></button></section>
         <button class="reference-card myteam-card" data-a="myTeamStart"><span class="reference-card-symbol">M<span>1</span></span><span class="reference-card-content"><strong>MYTEAM</strong><small>Crie sua própria equipe e leve-a ao topo.</small></span><span class="reference-card-arrow">›</span></button>
         <div class="reference-card challenge-card unavailable"><span class="reference-card-symbol">♜</span><span class="reference-card-content"><strong>DESAFIO</strong><small>Enfrente desafios especiais e dispute o ranking semanal.</small></span><span class="reference-card-arrow">EM BREVE</span></div>
         <button class="reference-card settings-card" data-a="settings"><span class="reference-card-symbol">⚙</span><span class="reference-card-content"><strong>CONFIGURAÇÕES</strong><small>Ajuste o jogo do seu jeito.</small></span><span class="reference-card-arrow">›</span></button>
