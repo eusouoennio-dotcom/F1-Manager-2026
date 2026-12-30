@@ -563,7 +563,7 @@ const HIST_TRACK_SVG_FILES={
 2014:{aus:'melbourne-1',mys:'sepang-1',bah:'bahrain-1',chn:'shanghai-1',esp:'catalunya-4',mon:'monaco-5',can:'montreal-6',aut:'spielberg-3',gbr:'silverstone-8',hock:'hockenheimring-4',hun:'hungaroring-3',bel:'spa-francorchamps-4',ita:'monza-6',sgp:'marina-bay-2',jpn:'suzuka-2',rus:'sochi-1',usa:'austin-1',bra:'interlagos-2',abu:'yas-marina-1'},
 2021:{bah:'bahrain-1',imo:'imola-3',por:'portimao-1',cat:'catalunya-5',mon:'monaco-5',aze:'baku-1',fra:'paul-ricard-3',aut:'spielberg-3',gbr:'silverstone-8',hun:'hungaroring-3',bel:'spa-francorchamps-4',ned:'zandvoort-1',ita:'monza-6',rus:'sochi-1',tur:'istanbul-1',usa:'austin-1',mex:'mexico-city-3',bra:'interlagos-2',qat:'lusail-1',jed:'jeddah-1',abu:'yas-marina-2'}
 };
-function circuitSvgFile(id,year){return (HIST_TRACK_SVG_FILES[year]&&HIST_TRACK_SVG_FILES[year][id])||TRACK_SVG_FILES[id]||'';}
+const TRACK_SVG_URLS={'madring-2026':'https://upload.wikimedia.org/wikipedia/commons/2/25/Madring_%282026%29.svg'};\nfunction circuitSvgFile(id,year){if(id==='esp'&&(!HIST_TRACK_SVG_FILES[year]||!HIST_TRACK_SVG_FILES[year][id]))return 'madring-2026';return (HIST_TRACK_SVG_FILES[year]&&HIST_TRACK_SVG_FILES[year][id])||TRACK_SVG_FILES[id]||'';}
 // Usa o mesmo SVG oficial como fonte do desenho e da trajetória dos carros.
 const SVG_TRACK_CACHE = new Map();
 async function loadCircuitSvgTrack(ci) {
@@ -571,7 +571,7 @@ async function loadCircuitSvgTrack(ci) {
   if (ci._svgPts && ci._svgPts.length > 40) return true;
   let pending = SVG_TRACK_CACHE.get(ci.svgFile);
   if (!pending) {
-    pending = fetch('https://raw.githubusercontent.com/MisterSix2295/f1-circuits-svg/main/circuits/white-outline/' + ci.svgFile + '.svg')
+    pending = fetch(TRACK_SVG_URLS[ci.svgFile] || ('https://raw.githubusercontent.com/MisterSix2295/f1-circuits-svg/main/circuits/white-outline/' + ci.svgFile + '.svg'))
       .then(async response => {
         if (!response.ok) throw new Error('SVG indisponível: ' + ci.svgFile);
         const source = await response.text();
