@@ -2078,6 +2078,9 @@ function negoModal(id, msg, kind) {
 /* ===================== SESSÃO AO VIVO ===================== */
 async function startSession(id) {
   const ci = CIRCUITS[G.round];
+  // Os circuitos da temporada atual não recebem svgFile na montagem do calendário.
+  // Resolve o arquivo pelo ID e temporada antes de tentar carregar o desenho.
+  if (ci && !ci.svgFile) ci.svgFile = circuitSvgFile(ci.id, +(G.year || G.seasonYear || YEAR0));
   $('#app').innerHTML = '<div style="min-height:55vh;display:grid;place-items:center;color:#dbe7f7;font-weight:700">Carregando traçado do circuito…</div>';
   await loadCircuitSvgTrack(ci);
   const S = createSession(id); RUN = { S, speed: CFG.speed, acc: 0, last: performance.now(), uiT: 0, btab: 'ev', mine: S.cars.filter(c => c.isP).sort((a, b) => a.slot - b.slot), mk: {}, shown: false };
