@@ -557,13 +557,53 @@ const HIST_TRACK_GEOMETRY={
   }
 };
 
-const TRACK_SVG_FILES={aus:'melbourne-2',chn:'shanghai-1',jpn:'suzuka-2',mia:'miami-1',can:'montreal-6',mon:'monaco-5',cat:'catalunya-6',aut:'spielberg-3',gbr:'silverstone-8',bel:'spa-francorchamps-4',hun:'hungaroring-3',ned:'zandvoort',ita:'monza-6',aze:'baku-1',mys:'sepang-1',sgp:'marina-bay-4',usa:'austin-1',mex:'mexico-city-3',bra:'interlagos-2',qat:'lusail-1',abu:'yas-marina-2'};
+const TRACK_SVG_FILES={aus:'melbourne-2',chn:'shanghai-1',jpn:'suzuka-2',mia:'miami-1',can:'montreal-6',mon:'monaco-5',cat:'catalunya-6',esp:'catalunya-6',aut:'spielberg-3',gbr:'silverstone-8',bel:'spa-francorchamps-4',hun:'hungaroring-3',ned:'zandvoort',ita:'monza-6',aze:'baku-1',mys:'sepang-1',sgp:'marina-bay-4',usa:'austin-1',mex:'mexico-city-3',bra:'interlagos-2',lvg:'las-vegas-1',qat:'lusail-1',abu:'yas-marina-2'};
 const HIST_TRACK_SVG_FILES={
 2012:{aus12:'melbourne-1',mys:'sepang-1',chn:'shanghai-1',bah12:'bahrain-1',cat12:'catalunya-4',mon:'monaco-5',can:'montreal-6',val12:'valencia-1',gbr:'silverstone-8',hock12:'hockenheimring-4',hun:'hungaroring-3',bel:'spa-francorchamps-4',ita:'monza-6',sgp12:'marina-bay-1',jpn:'suzuka-2',kor12:'yeongam-1',bud12:'buddh-1',abu:'yas-marina-1',usa:'austin-1',bra:'interlagos-2'},
 2014:{aus:'melbourne-1',mys:'sepang-1',bah:'bahrain-1',chn:'shanghai-1',esp:'catalunya-4',mon:'monaco-5',can:'montreal-6',aut:'spielberg-3',gbr:'silverstone-8',hock:'hockenheimring-4',hun:'hungaroring-3',bel:'spa-francorchamps-4',ita:'monza-6',sgp:'marina-bay-2',jpn:'suzuka-2',rus:'sochi-1',usa:'austin-1',bra:'interlagos-2',abu:'yas-marina-1'},
 2021:{bah:'bahrain-1',imo:'imola-3',por:'portimao-1',cat:'catalunya-5',mon:'monaco-5',aze:'baku-1',fra:'paul-ricard-3',aut:'spielberg-3',gbr:'silverstone-8',hun:'hungaroring-3',bel:'spa-francorchamps-4',ned:'zandvoort',ita:'monza-6',rus:'sochi-1',tur:'istanbul-1',usa:'austin-1',mex:'mexico-city-3',bra:'interlagos-2',qat:'lusail-1',jed:'jeddah-1',abu:'yas-marina-2'}
 };
 function circuitSvgFile(id,year){return (HIST_TRACK_SVG_FILES[year]&&HIST_TRACK_SVG_FILES[year][id])||TRACK_SVG_FILES[id]||'';}
+// Usa o mesmo SVG oficial como fonte do desenho e da trajetória dos carros.
+const SVG_TRACK_CACHE = new Map();
+async function loadCircuitSvgTrack(ci) {
+  if (!ci || !ci.svgFile) return false;
+  if (ci._svgPts && ci._svgPts.length > 40) return true;
+  let pending = SVG_TRACK_CACHE.get(ci.svgFile);
+  if (!pending) {
+    pending = fetch('https://raw.githubusercontent.com/MisterSix2295/f1-circuits-svg/main/circuits/white-outline/' + ci.svgFile + '.svg')
+      .then(async response => {
+        if (!response.ok) throw new Error('SVG indisponível: ' + ci.svgFile);
+        const source = await response.text();
+        const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
+        const d = doc.querySelector('path[d]')?.getAttribute('d');
+        if (!d) throw new Error('Caminho SVG não encontrado: ' + ci.svgFile);
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('viewBox', '0 0 500 500');
+        svg.setAttribute('width', '500'); svg.setAttribute('height', '500');
+        svg.style.cssText = 'position:fixed;left:-10000px;top:-10000px;width:500px;height:500px;opacity:0;pointer-events:none';
+        const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); svg.appendChild(path);
+        document.body.appendChild(svg);
+        try {
+          const total = path.getTotalLength();
+          if (!Number.isFinite(total) || total <= 0) throw new Error('Comprimento SVG inválido');
+          const raw = [];
+          for (let i = 0; i < 280; i++) { const p = path.getPointAtLength(total * i / 280); raw.push([p.x, p.y]); }
+          const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]);
+          const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+          const scale = Math.min(94 / Math.max(1, maxX - minX), 56 / Math.max(1, maxY - minY));
+          const ox = (100 - (maxX - minX) * scale) / 2, oy = (62 - (maxY - minY) * scale) / 2;
+          return raw.map(p => [ox + (p[0] - minX) * scale, oy + (p[1] - minY) * scale]);
+        } finally { svg.remove(); }
+      }).catch(error => { console.warn('Falha ao carregar traçado oficial:', error); return null; });
+    SVG_TRACK_CACHE.set(ci.svgFile, pending);
+  }
+  const points = await pending;
+  if (!points || points.length < 40) return false;
+  ci._svgPts = points;
+  return true;
+}
 function historicalTeams(y){const h=HIST_SEASONS[y];return h.teams.map(t=>({id:t[0],name:t[1],short:t[2],country:t[3],col:t[4],eng:t[5],boss:'Direção da equipe',car:t[6],bud:t[6]*2.6,d:t[7].slice()}));}
 function historicalDrivers(y){const h=HIST_SEASONS[y];return h.drivers.map(d=>[d[0],d[1],d[2],d[3],d[4],[d[6],d[6]-2,d[6]-1,d[6]-1,d[6]-1,d[6]-2,d[6]-2],Math.max(1,Math.round(d[6]/8)),y+1,d[5]]);}
 function historicalCircuits(y){return HIST_SEASONS[y].calendar.map((r,i)=>{const id=r[0],base=SEASON_2026.circuits.find(x=>x.id===id)||SEASON_2026.circuits.find(x=>x.gp&&x.gp.toLowerCase().includes(String(r[1]).toLowerCase()))||SEASON_2026.circuits[0];let pts=(HIST_TRACK_GEOMETRY[y]&&HIST_TRACK_GEOMETRY[y][id])||REAL_TRACKS[id]||null;if(!pts&&y===2021&&id==='bah')pts=HIST_TRACK_GEOMETRY[2014].bah;if(!pts)pts=base.pts;return {...base,id:y+'_'+i,gp:'GP '+r[1],name:r[2],city:r[3],country:r[4],date:r[5],km:r[6],laps:r[7],pts,svgFile:circuitSvgFile(id,y),rec:null,ch:'Traçado da configuração histórica de '+y+'.'};});}
@@ -1227,7 +1267,7 @@ function mkCar(S, d, t, slot, i) {
 }
 function createSession(id) {
   const ci = CIRCUITS[G.round], type = id[0], idx = STAGES.findIndex(s => s.id === id);
-  const S = { id, type, ci, rng: makeRng(G.seed * 31 + G.year * 977 + G.round * 131 + idx * 7919 + 11), t: 0, done: false, ev: [], cars: [], laps: ci.laps, seg: 1, fl: null, sc: 0, scEnd: 0, evo: 0, over: false, dur: type === 'P' ? 1800 : QDUR[0], trk: buildTrack(ci.pts), wetEver: false, lead: 0, nFin: 0, finishing: false, order: [], zones: ci.ovt > .6 ? [.06, .45, .78] : ci.ovt > .3 ? [.06, .55] : [.06] };
+  const S = { id, type, ci, rng: makeRng(G.seed * 31 + G.year * 977 + G.round * 131 + idx * 7919 + 11), t: 0, done: false, ev: [], cars: [], laps: ci.laps, seg: 1, fl: null, sc: 0, scEnd: 0, evo: 0, over: false, dur: type === 'P' ? 1800 : QDUR[0], trk: buildTrack(ci._svgPts || ci.pts), wetEver: false, lead: 0, nFin: 0, finishing: false, order: [], zones: ci.ovt > .6 ? [.06, .45, .78] : ci.ovt > .3 ? [.06, .55] : [.06] };
   mkWeather(S, idx);
   const rank = {}; entries().forEach((e, i) => { const slot = e.t.drivers.indexOf(e.d.id), c = mkCar(S, e.d, e.t, slot, i); S.cars.push(c); rank[c.id] = c.carR + c.a.pace * .3; });
   S.cars.forEach(c => { c.ord = S.cars.filter(x => rank[x.id] > rank[c.id]).length; });
@@ -2036,7 +2076,10 @@ function negoModal(id, msg, kind) {
 
 'use strict';
 /* ===================== SESSÃO AO VIVO ===================== */
-function startSession(id) {
+async function startSession(id) {
+  const ci = CIRCUITS[G.round];
+  $('#app').innerHTML = '<div style="min-height:55vh;display:grid;place-items:center;color:#dbe7f7;font-weight:700">Carregando traçado do circuito…</div>';
+  await loadCircuitSvgTrack(ci);
   const S = createSession(id); RUN = { S, speed: CFG.speed, acc: 0, last: performance.now(), uiT: 0, btab: 'ev', mine: S.cars.filter(c => c.isP).sort((a, b) => a.slot - b.slot), mk: {}, shown: false };
   U.scr = 'session'; $('#app').innerHTML = ''; render(); RUN.raf = requestAnimationFrame(loop);
 }
@@ -2079,7 +2122,7 @@ function sessionSkeleton() {
   <div class="pn tower"><div class="hd"><span id="twh"></span></div><div class="rows" id="tower"></div></div>
   <div class="pn mapbox"><div class="wx" id="wx"></div><svg viewBox="-3 -2 106 66" id="map" class="session-circuit-map" preserveAspectRatio="xMidYMid meet"><path d="${T.d}" fill="none" stroke="#2b3d5e" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#0e1626" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#5d7399" stroke-width=".25" stroke-dasharray="1.2 1.6" stroke-linejoin="round"/><line x1="${s0[0] - nx}" y1="${s0[1] - ny}" x2="${s0[0] + nx}" y2="${s0[1] + ny}" stroke="#fff" stroke-width=".9"/><text x="${RUN.pit[0] + nx}" y="${RUN.pit[1] + ny + 1}" font-size="2.2" fill="#8c9db6" text-anchor="middle">BOX</text>
     <g id="cars">${S.cars.map(c => `<g id="m_${c.id}" style="display:none"><circle r="${c.isP ? 2 : 1.45}" fill="${c.col}" stroke="${c.isP ? '#fff' : '#060a12'}" stroke-width="${c.isP ? .55 : .35}"/>${c.isP ? `<text y="-2.8" font-size="2.6" font-weight="700" fill="#fff" text-anchor="middle">${c.short}</text>` : ''}</g>`).join('')}</g>
-    <text x="50" y="63.4" font-size="1.9" fill="#55657f" text-anchor="middle">Traçado real baseado em coordenadas GPS</text></svg></div>
+    <text x="50" y="63.4" font-size="1.9" fill="#55657f" text-anchor="middle">Traçado do circuito • carros seguem esta mesma linha</text></svg></div>
   <div class="pn cards" id="cards">${RUN.mine.map((c, i) => cardHtml(S, c, i)).join('')}</div>
   <div class="pn bottom"><div class="hd" id="btabs">${tabs.map(t => `<button class="btn sm ghost" data-a="stab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div><div class="body" id="btm"></div></div></div>`;
 }
