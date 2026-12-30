@@ -595,7 +595,8 @@ async function loadCircuitSvgTrack(ci) {
           const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
           const scale = Math.min(94 / Math.max(1, maxX - minX), 56 / Math.max(1, maxY - minY));
           const ox = (100 - (maxX - minX) * scale) / 2, oy = (62 - (maxY - minY) * scale) / 2;
-          return raw.reverse().map(p => [ox + (p[0] - minX) * scale, oy + (p[1] - minY) * scale]);
+          // Preserva a ordem original do SVG: inverter os pontos fazia os carros percorrerem todos os circuitos ao contrário.
+          return raw.map(p => [ox + (p[0] - minX) * scale, oy + (p[1] - minY) * scale]);
         } finally { svg.remove(); }
       }).catch(error => { console.warn('Falha ao carregar traçado oficial:', error); return null; });
     SVG_TRACK_CACHE.set(ci.svgFile, pending);
@@ -1203,6 +1204,21 @@ function trackPos(T, p) {
   p = ((p + (T.offset || 0)) % 1 + 1) % 1; const tg = p * T.tot; let lo = 0, hi = T.m; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (T.tm[mid] <= tg) lo = mid; else hi = mid; }
   const f = (tg - T.tm[lo]) / ((T.tm[lo + 1] - T.tm[lo]) || 1), a = T.sm[lo], b = T.sm[(lo + 1) % T.m]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
+// Estima a linha de largada no trecho mais reto do traçado (aproximação automática).
+function estimateMainStraightOffset(T) {
+  const old = T.offset; T.offset = 0; let best = 0, bestScore = -1;
+  const half = .035, arc = T.tot * half * 2;
+  for (let i = 0; i < 240; i++) { const p = i / 240, a = trackPos(T, p - half), b = trackPos(T, p + half), chord = Math.hypot(b[0] - a[0], b[1] - a[1]), score = chord / Math.max(.001, arc); if (score > bestScore) { bestScore = score; best = p; } }
+  T.offset = old; return best;
+}
+// Faixa de boxes aproximada, paralela à reta principal, com entrada e saída ligadas à pista.
+function buildPitLane(T) {
+  const center = T.sm.reduce((a,p) => [a[0] + p[0] / T.m, a[1] + p[1] / T.m], [0,0]);
+  const a = -.085, b = .075, n = 28, lane = [];
+  for (let i = 0; i <= n; i++) { const p = a + (b-a)*i/n, q = trackPos(T,p), vx=center[0]-q[0], vy=center[1]-q[1], vl=Math.hypot(vx,vy)||1; lane.push([q[0]+vx/vl*3.2,q[1]+vy/vl*3.2]); }
+  const entry=trackPos(T,a), exit=trackPos(T,b), points=[entry,...lane,exit];
+  return {d:'M'+points.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join('L'),mid:lane[Math.floor(lane.length/2)]};
+}
 
 /* ---------- clima ---------- */
 function mkWeather(S, idx) {
@@ -1269,7 +1285,8 @@ function mkCar(S, d, t, slot, i) {
 function createSession(id) {
   const ci = CIRCUITS[G.round], type = id[0], idx = STAGES.findIndex(s => s.id === id);
   const S = { id, type, ci, rng: makeRng(G.seed * 31 + G.year * 977 + G.round * 131 + idx * 7919 + 11), t: 0, done: false, ev: [], cars: [], laps: ci.laps, seg: 1, fl: null, sc: 0, scEnd: 0, evo: 0, over: false, dur: type === 'P' ? 1800 : QDUR[0], trk: buildTrack(ci._svgPts || ci.pts), wetEver: false, lead: 0, nFin: 0, finishing: false, order: [], zones: ci.ovt > .6 ? [.06, .45, .78] : ci.ovt > .3 ? [.06, .55] : [.06] };
-  S.trk.offset = Number(localStorage.getItem('f1m26_start_offset_' + (G.year || YEAR0) + '_' + ci.id) || 0);
+  const startKey = 'f1m26_start_offset_' + (G.year || YEAR0) + '_' + ci.id, savedStart = localStorage.getItem(startKey);
+  S.trk.offset = savedStart === null ? estimateMainStraightOffset(S.trk) : (Number(savedStart) || 0);
   mkWeather(S, idx);
   const rank = {}; entries().forEach((e, i) => { const slot = e.t.drivers.indexOf(e.d.id), c = mkCar(S, e.d, e.t, slot, i); S.cars.push(c); rank[c.id] = c.carR + c.a.pace * .3; });
   S.cars.forEach(c => { c.ord = S.cars.filter(x => rank[x.id] > rank[c.id]).length; });
@@ -2120,12 +2137,12 @@ function cardHtml(S, c, i) {
     <div class="seg mt4"><button data-a="cmd" data-k="${i}" data-f="send" class="red" style="flex:1.4">Enviar à pista</button><button data-a="cmd" data-k="${i}" data-f="callIn">Chamar aos boxes</button><button data-a="cmd" data-k="${i}" data-f="auto">Auto</button></div><div class="info" id="${k}info"></div></div>`;
 }
 function sessionSkeleton() {
-  const S = RUN.S, ci = S.ci, T = S.trk, s0 = trackPos(T, 0), s1 = trackPos(T, .012), dx = s1[0] - s0[0], dy = s1[1] - s0[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; const pitPts = []; for (let j = 0; j <= 18; j++) { const p = trackPos(T, .94 + j * .12 / 18), q = trackPos(T, .94 + (j + .15) * .12 / 18), vx = q[0] - p[0], vy = q[1] - p[1], vl = Math.hypot(vx, vy) || 1; pitPts.push([p[0] - vy / vl * 4.2, p[1] + vx / vl * 4.2]); } RUN.pitPath = 'M' + pitPts.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L'); RUN.pit = pitPts[9];
+  const S = RUN.S, ci = S.ci, T = S.trk, s0 = trackPos(T, 0), s1 = trackPos(T, .012), dx = s1[0] - s0[0], dy = s1[1] - s0[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; const pit = buildPitLane(T); RUN.pitPath = pit.d; RUN.pit = pit.mid;
   const tabs = S.type === 'R' ? [['ev', 'Eventos'], ['ty', 'Mapa de pneus'], ['nx', 'Próximas voltas'], ['ci', 'Circuito']] : [['ev', 'Eventos'], ['ci', 'Circuito']];
   return `<div class="ses"><div class="ses-top"><span class="nm">${STAGES.find(s => s.id === S.id).name} · ${esc(ci.gp)}</span><span class="clk" id="clk"></span><span id="flag"></span><span class="sp"></span>
     <div class="spd" id="spd"><button data-a="spd" data-v="0" title="Pausar">❚❚</button>${[1, 2, 4, 6, 8, 16].map(v => `<button data-a="spd" data-v="${v}">${v}x</button>`).join('')}</div><button class="btn sm" data-a="simRest">Simular até o fim</button><button class="btn sm" data-a="quitSes">Sair</button></div>
   <div class="pn tower"><div class="hd"><span id="twh"></span></div><div class="rows" id="tower"></div></div>
-  <div class="pn mapbox"><div class="wx" id="wx"></div>${f1IsAdmin() ? `<div style="display:flex;align-items:center;gap:10px;padding:5px 12px;color:#cbd6e8;font-size:11px;flex-wrap:wrap"><b style="color:#fff">Ajustar linha de largada/chegada (ADM)</b><input aria-label="Posição da linha de largada/chegada" type="range" min="0" max="999" step="1" value="${Math.round((T.offset || 0)*999)}" data-i="trackStart" style="flex:1;min-width:130px"><span id="startOffsetLabel">${((T.offset || 0)*100).toFixed(1)}%</span><button class="btn sm" data-a="resetTrackStart">Zerar</button></div>` : ``}<svg viewBox="-3 -2 106 66" id="map" class="session-circuit-map" preserveAspectRatio="xMidYMid meet"><path d="${T.d}" fill="none" stroke="#2b3d5e" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#0e1626" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#5d7399" stroke-width=".25" stroke-dasharray="1.2 1.6" stroke-linejoin="round"/><path d="${RUN.pitPath}" fill="none" stroke="#d6a84b" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/><path d="${RUN.pitPath}" fill="none" stroke="#3b2b14" stroke-width=".35" stroke-dasharray="1.2 1.2"/><line id="startFinishLine" x1="${s0[0] - nx * 2.2}" y1="${s0[1] - ny * 2.2}" x2="${s0[0] + nx * 2.2}" y2="${s0[1] + ny * 2.2}" stroke="#fff" stroke-width=".9"/><text x="${RUN.pit[0] - nx * 2.3}" y="${RUN.pit[1] - ny * 2.3 - 1}" font-size="2.2" fill="#e6bd68" text-anchor="middle">PIT LANE</text>
+  <div class="pn mapbox"><div class="wx" id="wx"></div>${f1IsAdmin() ? `<div style="display:flex;align-items:center;gap:10px;padding:5px 12px;color:#cbd6e8;font-size:11px;flex-wrap:wrap"><b style="color:#fff">Ajustar linha de largada/chegada (ADM)</b><input aria-label="Posição da linha de largada/chegada" type="range" min="0" max="999" step="1" value="${Math.round((T.offset || 0)*999)}" data-i="trackStart" style="flex:1;min-width:130px"><span id="startOffsetLabel">${((T.offset || 0)*100).toFixed(1)}%</span><button class="btn sm" data-a="resetTrackStart">Zerar</button></div>` : ``}<svg viewBox="-3 -2 106 66" id="map" class="session-circuit-map" preserveAspectRatio="xMidYMid meet"><path d="${T.d}" fill="none" stroke="#2b3d5e" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#0e1626" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#5d7399" stroke-width=".25" stroke-dasharray="1.2 1.6" stroke-linejoin="round"/><path id="pitLanePath" d="${RUN.pitPath}" fill="none" stroke="#d6a84b" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/><path d="${RUN.pitPath}" fill="none" stroke="#3b2b14" stroke-width=".35" stroke-dasharray="1.2 1.2"/><line id="startFinishLine" x1="${s0[0] - nx * 2.2}" y1="${s0[1] - ny * 2.2}" x2="${s0[0] + nx * 2.2}" y2="${s0[1] + ny * 2.2}" stroke="#fff" stroke-width=".9"/><text id="pitLaneLabel" x="${RUN.pit[0] - nx * 2.3}" y="${RUN.pit[1] - ny * 2.3 - 1}" font-size="2.2" fill="#e6bd68" text-anchor="middle">PIT LANE</text>
     <g id="cars">${S.cars.map(c => `<g id="m_${c.id}" style="display:none"><circle r="${c.isP ? 2 : 1.45}" fill="${c.col}" stroke="${c.isP ? '#fff' : '#060a12'}" stroke-width="${c.isP ? .55 : .35}"/>${c.isP ? `<text y="-2.8" font-size="2.6" font-weight="700" fill="#fff" text-anchor="middle">${c.short}</text>` : ''}</g>`).join('')}</g>
     <text x="50" y="63.4" font-size="1.9" fill="#55657f" text-anchor="middle">Traçado do circuito • carros seguem esta mesma linha</text></svg></div>
   <div class="pn cards" id="cards">${RUN.mine.map((c, i) => cardHtml(S, c, i)).join('')}</div>
@@ -2328,7 +2345,7 @@ const CH = {
   mpStrategy(v,d){if(!MP.championship||MP.championship.sessionIndex!==6)return;mpSetStrategy({id:d.id,k:d.k,v,i:d.i});},
   ncCustom(v, d) { U.nc.custom[d.k] = +v; render(); }, pcField(v,d) { U.pc[d.k]=['seat','number'].includes(d.k)?+v:v; if(d.k==='realId'){const r=F1D.find(x=>x[0]===v);if(r)U.pc.teamId=r[8];} render(); }, myCountry(v) { P().country = v; }, myCol(v, d) { P()[d.k] = v; keepScroll('.wiz', render); }
 };
-const IN = { myName(v) { P().name = v; }, pcName(v) { if(U.pc)U.pc.name=v; }, negoSal(v) { if (U.nego) U.nego.salary = +v; }, trackStart(v) { if(!f1IsAdmin()){toast('Ajuste exclusivo do administrador.','bad');return;} if(!RUN || !RUN.S) return; const T=RUN.S.trk; T.offset=(Number(v)/999); localStorage.setItem('f1m26_start_offset_'+(G.year||YEAR0)+'_'+RUN.S.ci.id,String(T.offset)); const p=trackPos(T,0),q=trackPos(T,.012),dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,line=document.getElementById('startFinishLine'); if(line){line.setAttribute('x1',p[0]-nx*2.2);line.setAttribute('y1',p[1]-ny*2.2);line.setAttribute('x2',p[0]+nx*2.2);line.setAttribute('y2',p[1]+ny*2.2);} const label=document.getElementById('startOffsetLabel');if(label)label.textContent=(T.offset*100).toFixed(1)+'%'; } };
+const IN = { myName(v) { P().name = v; }, pcName(v) { if(U.pc)U.pc.name=v; }, negoSal(v) { if (U.nego) U.nego.salary = +v; }, trackStart(v) { if(!f1IsAdmin()){toast('Ajuste exclusivo do administrador.','bad');return;} if(!RUN || !RUN.S) return; const T=RUN.S.trk; T.offset=(Number(v)/999); localStorage.setItem('f1m26_start_offset_'+(G.year||YEAR0)+'_'+RUN.S.ci.id,String(T.offset)); const p=trackPos(T,0),q=trackPos(T,.012),dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,line=document.getElementById('startFinishLine'); if(line){line.setAttribute('x1',p[0]-nx*2.2);line.setAttribute('y1',p[1]-ny*2.2);line.setAttribute('x2',p[0]+nx*2.2);line.setAttribute('y2',p[1]+ny*2.2);} const pit=buildPitLane(T);RUN.pitPath=pit.d;RUN.pit=pit.mid;const pitLine=document.getElementById('pitLanePath');if(pitLine)pitLine.setAttribute('d',pit.d);const pitLabel=document.getElementById('pitLaneLabel');if(pitLabel){pitLabel.setAttribute('x',pit.mid[0]-nx*2.3);pitLabel.setAttribute('y',pit.mid[1]-ny*2.3-1);} const label=document.getElementById('startOffsetLabel');if(label)label.textContent=(T.offset*100).toFixed(1)+'%'; } };
 document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const f = A[el.dataset.a]; if (f) f(el.dataset, el); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-c]'); if (el && CH[el.dataset.c]) CH[el.dataset.c](el.value, el.dataset); });
 document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.i && IN[el.dataset.i]) IN[el.dataset.i](el.value); });
