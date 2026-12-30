@@ -557,11 +557,11 @@ const HIST_TRACK_GEOMETRY={
   }
 };
 
-const TRACK_SVG_FILES={aus:'melbourne-2',chn:'shanghai-1',jpn:'suzuka-2',mia:'miami-1',can:'montreal-6',mon:'monaco-5',cat:'catalunya-6',aut:'spielberg-3',gbr:'silverstone-8',bel:'spa-francorchamps-4',hun:'hungaroring-3',ned:'zandvoort',ita:'monza-6',aze:'baku-1',mys:'sepang-1',sgp:'marina-bay-4',usa:'austin-1',mex:'mexico-city-3',bra:'interlagos-2',lvg:'las-vegas-1',qat:'lusail-1',abu:'yas-marina-2'};
+const TRACK_SVG_FILES={aus:'melbourne-2',chn:'shanghai-1',jpn:'suzuka-2',mia:'miami-1',can:'montreal-6',mon:'monaco-5',cat:'catalunya-6',aut:'spielberg-3',gbr:'silverstone-8',bel:'spa-francorchamps-4',hun:'hungaroring-3',ned:'zandvoort-1',ita:'monza-6',aze:'baku-1',mys:'sepang-1',sgp:'marina-bay-4',usa:'austin-1',mex:'mexico-city-3',bra:'interlagos-2',lvg:'las-vegas-1',qat:'lusail-1',abu:'yas-marina-2'};
 const HIST_TRACK_SVG_FILES={
 2012:{aus12:'melbourne-1',mys:'sepang-1',chn:'shanghai-1',bah12:'bahrain-1',cat12:'catalunya-4',mon:'monaco-5',can:'montreal-6',val12:'valencia-1',gbr:'silverstone-8',hock12:'hockenheimring-4',hun:'hungaroring-3',bel:'spa-francorchamps-4',ita:'monza-6',sgp12:'marina-bay-1',jpn:'suzuka-2',kor12:'yeongam-1',bud12:'buddh-1',abu:'yas-marina-1',usa:'austin-1',bra:'interlagos-2'},
 2014:{aus:'melbourne-1',mys:'sepang-1',bah:'bahrain-1',chn:'shanghai-1',esp:'catalunya-4',mon:'monaco-5',can:'montreal-6',aut:'spielberg-3',gbr:'silverstone-8',hock:'hockenheimring-4',hun:'hungaroring-3',bel:'spa-francorchamps-4',ita:'monza-6',sgp:'marina-bay-2',jpn:'suzuka-2',rus:'sochi-1',usa:'austin-1',bra:'interlagos-2',abu:'yas-marina-1'},
-2021:{bah:'bahrain-1',imo:'imola-3',por:'portimao-1',cat:'catalunya-5',mon:'monaco-5',aze:'baku-1',fra:'paul-ricard-3',aut:'spielberg-3',gbr:'silverstone-8',hun:'hungaroring-3',bel:'spa-francorchamps-4',ned:'zandvoort',ita:'monza-6',rus:'sochi-1',tur:'istanbul-1',usa:'austin-1',mex:'mexico-city-3',bra:'interlagos-2',qat:'lusail-1',jed:'jeddah-1',abu:'yas-marina-2'}
+2021:{bah:'bahrain-1',imo:'imola-3',por:'portimao-1',cat:'catalunya-5',mon:'monaco-5',aze:'baku-1',fra:'paul-ricard-3',aut:'spielberg-3',gbr:'silverstone-8',hun:'hungaroring-3',bel:'spa-francorchamps-4',ned:'zandvoort-1',ita:'monza-6',rus:'sochi-1',tur:'istanbul-1',usa:'austin-1',mex:'mexico-city-3',bra:'interlagos-2',qat:'lusail-1',jed:'jeddah-1',abu:'yas-marina-2'}
 };
 function circuitSvgFile(id,year){return (HIST_TRACK_SVG_FILES[year]&&HIST_TRACK_SVG_FILES[year][id])||TRACK_SVG_FILES[id]||'';}
 // Usa o mesmo SVG oficial como fonte do desenho e da trajetória dos carros.
