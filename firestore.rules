@@ -30,5 +30,30 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create, update, delete: if isVerifiedAdmin();
     }
+
+    function hasPremium() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/editorAccess/$(request.auth.uid))
+        && get(/databases/$(database)/documents/editorAccess/$(request.auth.uid)).data.premium == true;
+    }
+    match /editorAccess/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isVerifiedAdmin());
+      allow create, update, delete: if isVerifiedAdmin();
+    }
+    match /editorRequests/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow read: if isVerifiedAdmin() || (signedIn() && request.auth.uid == uid);
+      allow update, delete: if isVerifiedAdmin();
+    }
+    match /circuitDrafts/{draftId} {
+      allow read: if isVerifiedAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerifiedAdmin() || (hasPremium() && request.resource.data.ownerUid == request.auth.uid && request.resource.data.status == 'pending');
+      allow update: if isVerifiedAdmin() || (hasPremium() && resource.data.ownerUid == request.auth.uid && request.resource.data.ownerUid == request.auth.uid && request.resource.data.status == 'pending');
+      allow delete: if isVerifiedAdmin() || (hasPremium() && resource.data.ownerUid == request.auth.uid);
+    }
+    match /circuitPublications/{circuitId} {
+      allow read: if true;
+      allow create, update, delete: if isVerifiedAdmin();
+    }
   }
 }
