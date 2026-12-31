@@ -1201,9 +1201,9 @@ function buildTrack(pts) {
   return { sm, tm, tot, m, offset: 0, d: 'M' + sm.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z' };
 }
 function trackPos(T, p) {
-  // Os dados dos circuitos estão armazenados no sentido oposto ao da corrida.
-  // A coordenada visual é percorrida em ordem decrescente, sem espelhar o desenho.
-  p = (((T.offset || 0) - p) % 1 + 1) % 1; const tg = p * T.tot; let lo = 0, hi = T.m; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (T.tm[mid] <= tg) lo = mid; else hi = mid; }
+  // O progresso da sessão avança no mesmo sentido em que os pontos do traçado são armazenados.
+  // Assim, as bolinhas percorrem o circuito no sentido correto da corrida.
+  p = (((T.offset || 0) + p) % 1 + 1) % 1; const tg = p * T.tot; let lo = 0, hi = T.m; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (T.tm[mid] <= tg) lo = mid; else hi = mid; }
   const f = (tg - T.tm[lo]) / ((T.tm[lo + 1] - T.tm[lo]) || 1), a = T.sm[lo], b = T.sm[(lo + 1) % T.m]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
 // Estima a linha de largada no trecho mais reto do traçado (aproximação automática).
