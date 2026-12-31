@@ -316,7 +316,7 @@ async function f1Logout(){if(fbAuth)try{await fbAuth.signOut();}catch(e){alert(e
 async function f1CloudSave(slot,data){try{localStorage.removeItem('f1m26_deleted_slot_'+slot);}catch(e){}if(!fbUser||!fbDb)return;try{await fbDb.collection('users').doc(fbUser.uid).collection('careers').doc(String(slot)).set({data:data,deleted:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});}catch(e){console.warn('Backup na nuvem falhou:',e);if(typeof toast==='function')toast('Salvo neste aparelho; backup na nuvem não concluído. Verifique as regras do Firestore.','bad');}}
 async function f1CloudDeleteSlot(slot){try{localStorage.setItem('f1m26_deleted_slot_'+slot,'1');}catch(e){}if(!fbUser||!fbDb)return;try{await fbDb.collection('users').doc(fbUser.uid).collection('careers').doc(String(slot)).set({deleted:true,deletedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});}catch(e){console.warn('Não foi possível sincronizar a exclusão na nuvem:',e);if(typeof toast==='function')toast('Exclusão feita neste aparelho, mas não sincronizada com a nuvem. Verifique as regras do Firestore.','bad');}}
 function f1SetAuthStatus(message){document.querySelectorAll('[data-firebase-status]').forEach(el=>el.textContent=message);}
-function f1AuthChanged(user){fbUser=user||null;f1SetAuthStatus(user?(user.displayName||user.email||'Conectado'):'Não conectado');if(user&&fbDb){(async()=>{for(let slot=1;slot<=3;slot++){try{const deleted=localStorage.getItem('f1m26_deleted_slot_'+slot)==='1';const local=localStorage.getItem('f1m26_slot_'+slot);const ref=fbDb.collection('users').doc(user.uid).collection('careers').doc(String(slot));const snap=await ref.get();if(deleted){if(snap.exists&&snap.data().deleted!==true)await ref.set({deleted:true,deletedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});continue;}if(!local&&snap.exists&&snap.data().deleted!==true){const d=snap.data().data;if(d&&d.v===1&&d.teams&&d.drivers)localStorage.setItem('f1m26_slot_'+slot,JSON.stringify(d));}}catch(e){console.warn('Falha ao recuperar carreira:',e);}}if(typeof render==='function')render();})();}}
+function f1AuthChanged(user){fbUser=user||null;f1SetAuthStatus(user?(user.displayName||user.email||'Conectado'):'Não conectado');if(user&&fbDb){f1LoadPublishedTracks();(async()=>{for(let slot=1;slot<=3;slot++){try{const deleted=localStorage.getItem('f1m26_deleted_slot_'+slot)==='1';const local=localStorage.getItem('f1m26_slot_'+slot);const ref=fbDb.collection('users').doc(user.uid).collection('careers').doc(String(slot));const snap=await ref.get();if(deleted){if(snap.exists&&snap.data().deleted!==true)await ref.set({deleted:true,deletedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});continue;}if(!local&&snap.exists&&snap.data().deleted!==true){const d=snap.data().data;if(d&&d.v===1&&d.teams&&d.drivers)localStorage.setItem('f1m26_slot_'+slot,JSON.stringify(d));}}catch(e){console.warn('Falha ao recuperar carreira:',e);}}if(typeof render==='function')render();})();}}
 if(fbAuth){fbAuth.onAuthStateChanged(f1AuthChanged,e=>{console.error('Firebase Auth:',e);f1SetAuthStatus('Erro ao verificar conta. Confira a conexão e recarregue.');});setTimeout(()=>{const el=document.querySelector('[data-firebase-status]');if(el&&el.textContent==='Conectando ao Firebase...')f1SetAuthStatus('Não foi possível verificar agora. Tente entrar novamente.');},8000);}else{f1SetAuthStatus('Firebase indisponível. Confira a conexão.');}
 </script>
 <script>
@@ -1950,7 +1950,7 @@ const drow = (id, cells, pos) => { const d = drv(id); if (!d) return ''; const t
 
 
 /* Editor de traçados: rascunhos Premium e publicação administrativa */
-let TRACK_EDITOR={index:0,points:'',pit:'[]',reverse:false,access:false,loading:false};
+let TRACK_EDITOR={index:0,points:'',pit:'[]',reverse:false,access:false,loading:false,selectedPoint:0,previewError:''};
 async function trackEditorAccess(){
   if(f1IsAdmin()){TRACK_EDITOR.access=true;return true;}
   if(!fbUser||!fbDb)return false;
@@ -1962,7 +1962,7 @@ function trackEditorScreen(){
   return `<div class="wiz"><div class="row"><div><h1>Editor de Traçados</h1><p class="muted">Ferramenta de edição de pistas, boxes e sentido de percurso.</p></div><span class="sp"></span><span class="tag ${admin?'r':'b'}">${admin?'ADMINISTRADOR':'PREMIUM'}</span><button class="btn" data-a="menu">Voltar</button></div>
   ${!fbUser?'<div class="card mt"><p class="warn">Entre com Google ou Facebook para acessar o editor.</p></div>':!TRACK_EDITOR.access?'<div class="card mt"><h3>Acesso Premium</h3><p>O editor é liberado manualmente pelo administrador após a confirmação do pagamento.</p><p class="muted small">Envie ao administrador seu UID exibido abaixo para solicitar a liberação.</p><code>'+esc(fbUser.uid)+'</code><div class="row mt"><button class="btn pri" data-a="trackRequest">Solicitar acesso Premium</button></div></div>':''}
   ${TRACK_EDITOR.access?`<div class="card mt"><div class="grid g2"><label>Circuito<select id="trackCircuit" data-c="trackCircuit" style="width:100%">${CIRCUITS.map((x,i)=>'<option value="'+i+'" '+(i===TRACK_EDITOR.index?'selected':'')+'>'+esc(x.gp+' — '+x.name)+'</option>').join('')}</select></label><div><div class="lbl">Sentido do percurso</div><button class="btn ${TRACK_EDITOR.reverse?'on':''}" data-a="trackReverse">${TRACK_EDITOR.reverse?'Sentido invertido':'Sentido original'}</button></div></div>
-  <label class="lbl mt">Pontos do traçado (JSON — array de coordenadas [x,y])</label><textarea id="trackPoints" rows="9" style="width:100%;background:#0a1322;border:1px solid var(--ln);border-radius:4px;padding:9px;color:var(--tx);font:12px monospace">${esc(TRACK_EDITOR.points||JSON.stringify(c.pts,null,2))}</textarea>
+  <div class="card mt"><h3>Prévia do circuito</h3><p class="small muted">Valide visualmente o formato do traçado antes de salvar.</p><div id="trackPreview" style="background:#07101d;border:1px solid var(--ln);border-radius:8px;padding:8px;min-height:150px"></div><div class="row mt"><button class="btn sm" data-a="trackPreview">Atualizar prévia</button><span class="small muted">Ponto selecionado: ${TRACK_EDITOR.selectedPoint+1}</span></div></div>\n  <label class="lbl mt">Pontos do traçado (JSON — array de coordenadas [x,y])</label><textarea id="trackPoints" rows="9" style="width:100%;background:#0a1322;border:1px solid var(--ln);border-radius:4px;padding:9px;color:var(--tx);font:12px monospace">${esc(TRACK_EDITOR.points||JSON.stringify(c.pts,null,2))}</textarea>
   <label class="lbl mt">Traçado dos boxes (JSON — coordenadas no mesmo padrão)</label><textarea id="trackPit" rows="5" style="width:100%;background:#0a1322;border:1px solid var(--ln);border-radius:4px;padding:9px;color:var(--tx);font:12px monospace">${esc(TRACK_EDITOR.pit)}</textarea>
   <p class="note">Use o formato JSON válido. Salvar cria um rascunho; somente o administrador pode publicar uma versão global. A alteração publicada fica registrada no Firestore.</p>
   <div class="row mt"><button class="btn" data-a="trackSave">Salvar rascunho</button><button class="btn pri" data-a="trackPublish" ${admin?'':'disabled'}>Publicar circuito</button><button class="btn" data-a="trackLoad">Carregar publicado</button></div>
@@ -1970,17 +1970,30 @@ function trackEditorScreen(){
   ${admin?`<div class="card mt"><h3>Gerenciar acesso Premium</h3><p class="muted small">Cole o UID da conta após confirmar o pagamento manualmente.</p><input id="trackGrantUid" type="text" placeholder="UID do usuário" style="width:100%"><div class="row mt"><button class="btn pri" data-a="trackGrant">Liberar Premium</button><button class="btn" data-a="trackRevoke">Revogar Premium</button></div></div>`:''}
   </div>`;
 }
+function trackEditorPreview(){
+  const host=document.getElementById('trackPreview'),field=document.getElementById('trackPoints');if(!host)return;
+  try{const pts=JSON.parse(field?field.value:TRACK_EDITOR.points);if(!Array.isArray(pts)||pts.length<8||pts.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)))throw new Error('O traçado precisa ter pelo menos 8 pares numéricos [x,y].');
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),w=Math.max(1,maxX-minX),h=Math.max(1,maxY-minY);
+    const xy=pts.map(p=>[(p[0]-minX)/w*84+8,(p[1]-minY)/h*54+8]),ordered=TRACK_EDITOR.reverse?xy.slice().reverse():xy,d='M'+ordered.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join('L')+'Z';
+    host.innerHTML='<svg viewBox="0 0 100 70" style="width:100%;max-height:280px"><path d="'+d+'" fill="none" stroke="#e7edf8" stroke-width="2.4" stroke-linejoin="round"/>'+ordered.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===TRACK_EDITOR.selectedPoint?2.2:1.1)+'" fill="'+(i===TRACK_EDITOR.selectedPoint?'#e5202b':'#69a9ff')+'"/>'+ '').join('')+'</svg><div class="small muted">'+pts.length+' pontos · '+(TRACK_EDITOR.reverse?'sentido invertido':'sentido original')+'</div>';
+    TRACK_EDITOR.points=JSON.stringify(pts,null,2);TRACK_EDITOR.previewError='';
+  }catch(e){host.innerHTML='<p class="bad">'+esc(e.message)+'</p>';TRACK_EDITOR.previewError=e.message;}
+}
+async function f1LoadPublishedTracks(){
+  if(!fbDb)return;
+  try{const snap=await fbDb.collection('circuitPublications').get();snap.forEach(doc=>{const c=CIRCUITS.find(x=>x.id===doc.id),v=doc.data();if(c&&Array.isArray(v.pts)&&v.pts.length>=8&&v.pts.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))){c.pts=v.reverse?v.pts.slice().reverse():v.pts;c.publishedPit=Array.isArray(v.pit)?v.pit:[];c.trackPublicationVersion=v.version||1;}});if(typeof render==='function')render();}catch(e){console.warn('Falha ao carregar traçados publicados:',e);}
+}
 async function trackEditorLoad(){
   if(!fbUser){toast('Entre na sua conta primeiro.','bad');return;}
   const ok=await trackEditorAccess();
   if(!ok&&!f1IsAdmin()){render();return;}
   const c=CIRCUITS[TRACK_EDITOR.index];
-  try{const d=await fbDb.collection('circuitPublications').doc(c.id).get();if(d.exists){const v=d.data();TRACK_EDITOR.points=JSON.stringify(v.pts||c.pts,null,2);TRACK_EDITOR.pit=JSON.stringify(v.pit||[],null,2);TRACK_EDITOR.reverse=!!v.reverse;}else{TRACK_EDITOR.points=JSON.stringify(c.pts,null,2);TRACK_EDITOR.pit='[]';}render();}catch(e){toast('Não foi possível carregar: '+e.message,'bad');}
+  try{const d=await fbDb.collection('circuitPublications').doc(c.id).get();if(d.exists){const v=d.data();TRACK_EDITOR.points=JSON.stringify(v.pts||c.pts,null,2);TRACK_EDITOR.pit=JSON.stringify(v.pit||[],null,2);TRACK_EDITOR.reverse=!!v.reverse;}else{TRACK_EDITOR.points=JSON.stringify(c.pts,null,2);TRACK_EDITOR.pit=JSON.stringify(c.publishedPit||[],null,2);TRACK_EDITOR.reverse=false;}render();setTimeout(trackEditorPreview,0);}catch(e){toast('Não foi possível carregar: '+e.message,'bad');}
 }
 async function trackEditorSave(publish){
   if(!fbUser||!fbDb||(!f1IsAdmin()&&!TRACK_EDITOR.access)){toast('Acesso não autorizado.','bad');return;}
   const c=CIRCUITS[TRACK_EDITOR.index],pe=document.getElementById('trackPoints'),pi=document.getElementById('trackPit');
-  try{const pts=JSON.parse(pe?pe.value:TRACK_EDITOR.points),pit=JSON.parse(pi?pi.value:TRACK_EDITOR.pit);if(!Array.isArray(pts)||pts.length<8||!Array.isArray(pit))throw new Error('Verifique os arrays de pontos e boxes.');const data={circuitId:c.id,ownerUid:fbUser.uid,pts,pit,reverse:TRACK_EDITOR.reverse,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),status:publish?'published':'pending'};
+  try{const pts=JSON.parse(pe?pe.value:TRACK_EDITOR.points),pit=JSON.parse(pi?pi.value:TRACK_EDITOR.pit);if(!Array.isArray(pts)||pts.length<8||pts.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite))||!Array.isArray(pit)||pit.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)))throw new Error('Use pares numéricos [x,y] na pista e nos boxes.');const data={circuitId:c.id,ownerUid:fbUser.uid,pts,pit,reverse:TRACK_EDITOR.reverse,version:1,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),status:publish?'published':'pending'};
   if(publish&&!f1IsAdmin())throw new Error('Somente o administrador pode publicar.');
   if(publish)await fbDb.collection('circuitPublications').doc(c.id).set(data);else await fbDb.collection('circuitDrafts').doc(fbUser.uid+'_'+c.id).set(data);
   TRACK_EDITOR.points=JSON.stringify(pts,null,2);TRACK_EDITOR.pit=JSON.stringify(pit,null,2);toast(publish?'Circuito publicado no banco global.':'Rascunho salvo para revisão.','ok');
@@ -2285,7 +2298,7 @@ function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); comple
 /* ===================== AÇÕES ===================== */
 const A = {
   trackEditor(){U.scr='trackEditor';trackEditorLoad();render();},
-  trackReverse(){TRACK_EDITOR.reverse=!TRACK_EDITOR.reverse;render();},
+  trackReverse(){TRACK_EDITOR.reverse=!TRACK_EDITOR.reverse;render();setTimeout(trackEditorPreview,0);},\n  trackPreview(){trackEditorPreview();},
   trackSave(){trackEditorSave(false);},
   trackPublish(){trackEditorSave(true);},
   trackLoad(){trackEditorLoad();},
