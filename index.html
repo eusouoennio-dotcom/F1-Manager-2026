@@ -1864,7 +1864,7 @@ const MENUS = {
         <button class="reference-card myteam-card" data-a="myTeamStart"><span class="reference-card-symbol">M<span>1</span></span><span class="reference-card-content"><strong>MYTEAM</strong><small>Crie sua própria equipe e leve-a ao topo.</small></span><span class="reference-card-arrow">›</span></button>
         ${f1IsAdmin()?'<button class="reference-card challenge-card" data-a="challengeAdmin"><span class="reference-card-symbol">♜</span><span class="reference-card-content"><strong>DESAFIO</strong><small>Painel administrativo do desafio semanal.</small></span><span class="reference-card-arrow">ACESSAR ADM ›</span></button>':'<div class="reference-card challenge-card unavailable"><span class="reference-card-symbol">♜</span><span class="reference-card-content"><strong>DESAFIO</strong><small>Enfrente desafios especiais e dispute o ranking semanal.</small></span><span class="reference-card-arrow">EM BREVE</span></div>'}
         <button class="reference-card pilot-card" data-a="pcStart"><span class="reference-card-symbol">🏁</span><span class="reference-card-content"><strong>CARREIRA DE PILOTO</strong><small>Entre no grid, dispute corridas e construa sua trajetória.</small></span><span class="reference-card-arrow">›</span></button>
-        <button class="reference-card settings-card" data-a="settings"><span class="reference-card-symbol">⚙</span><span class="reference-card-content"><strong>CONFIGURAÇÕES</strong><small>Ajuste o jogo do seu jeito.</small></span><span class="reference-card-arrow">›</span></button>
+        <button class="reference-card settings-card" data-a="trackEditor"><span class="reference-card-symbol">⌁</span><span class="reference-card-content"><strong>EDITOR DE TRAÇADOS</strong><small>Edite circuitos, boxes e sentido de percurso.</small></span><span class="reference-card-arrow">›</span></button><button class="reference-card settings-card" data-a="settings"><span class="reference-card-symbol">⚙</span><span class="reference-card-content"><strong>CONFIGURAÇÕES</strong><small>Ajuste o jogo do seu jeito.</small></span><span class="reference-card-arrow">›</span></button>
       </main>
       <div class="reference-footer"><span>ⓘ &nbsp; Bem-vindo ao F1 Manager 2026!</span><b>♛</b><b class="sponsor-pirelli">PIRELLI</b><b>aramco</b><b class="sponsor-dhl">DHL</b><b>QATAR AIRWAYS</b><b>aws</b><b>◉ MSC</b><b>◈ crypto.com</b></div>
       <div class="reference-slogan"><b>╱╱</b> GERENCIE. ESTRATEGIZE. CONQUISTE.</div>
@@ -1947,6 +1947,45 @@ function planFor(id) {
 }
 function resTable(rows) { return `<div class="tw"><table>${rows}</table></div>`; }
 const drow = (id, cells, pos) => { const d = drv(id); if (!d) return ''; const t = G.teams[d.team]; return `<tr class="${d.team === G.teamId ? 'me' : ''}"><td class="num">${pos}</td><td><span class="chip" style="--c:${t ? t.col : '#666'}"><b>${esc(d.name)}</b></span></td><td class="muted">${t ? esc(t.short) : ''}</td>${cells}</tr>`; };
+
+
+/* Editor de traçados: rascunhos Premium e publicação administrativa */
+let TRACK_EDITOR={index:0,points:'',pit:'[]',reverse:false,access:false,loading:false};
+async function trackEditorAccess(){
+  if(f1IsAdmin()){TRACK_EDITOR.access=true;return true;}
+  if(!fbUser||!fbDb)return false;
+  try{const d=await fbDb.collection('editorAccess').doc(fbUser.uid).get();TRACK_EDITOR.access=!!(d.exists&&d.data().premium===true);return TRACK_EDITOR.access;}catch(e){console.warn(e);return false;}
+}
+function trackEditorScreen(){
+  const c=CIRCUITS[TRACK_EDITOR.index]||CIRCUITS[0];
+  const admin=f1IsAdmin();
+  return `<div class="wiz"><div class="row"><div><h1>Editor de Traçados</h1><p class="muted">Ferramenta de edição de pistas, boxes e sentido de percurso.</p></div><span class="sp"></span><span class="tag ${admin?'r':'b'}">${admin?'ADMINISTRADOR':'PREMIUM'}</span><button class="btn" data-a="menu">Voltar</button></div>
+  ${!fbUser?'<div class="card mt"><p class="warn">Entre com Google ou Facebook para acessar o editor.</p></div>':!TRACK_EDITOR.access?'<div class="card mt"><h3>Acesso Premium</h3><p>O editor é liberado manualmente pelo administrador após a confirmação do pagamento.</p><p class="muted small">Envie ao administrador seu UID exibido abaixo para solicitar a liberação.</p><code>'+esc(fbUser.uid)+'</code><div class="row mt"><button class="btn pri" data-a="trackRequest">Solicitar acesso Premium</button></div></div>':''}
+  ${TRACK_EDITOR.access?`<div class="card mt"><div class="grid g2"><label>Circuito<select id="trackCircuit" data-c="trackCircuit" style="width:100%">${CIRCUITS.map((x,i)=>'<option value="'+i+'" '+(i===TRACK_EDITOR.index?'selected':'')+'>'+esc(x.gp+' — '+x.name)+'</option>').join('')}</select></label><div><div class="lbl">Sentido do percurso</div><button class="btn ${TRACK_EDITOR.reverse?'on':''}" data-a="trackReverse">${TRACK_EDITOR.reverse?'Sentido invertido':'Sentido original'}</button></div></div>
+  <label class="lbl mt">Pontos do traçado (JSON — array de coordenadas [x,y])</label><textarea id="trackPoints" rows="9" style="width:100%;background:#0a1322;border:1px solid var(--ln);border-radius:4px;padding:9px;color:var(--tx);font:12px monospace">${esc(TRACK_EDITOR.points||JSON.stringify(c.pts,null,2))}</textarea>
+  <label class="lbl mt">Traçado dos boxes (JSON — coordenadas no mesmo padrão)</label><textarea id="trackPit" rows="5" style="width:100%;background:#0a1322;border:1px solid var(--ln);border-radius:4px;padding:9px;color:var(--tx);font:12px monospace">${esc(TRACK_EDITOR.pit)}</textarea>
+  <p class="note">Use o formato JSON válido. Salvar cria um rascunho; somente o administrador pode publicar uma versão global. A alteração publicada fica registrada no Firestore.</p>
+  <div class="row mt"><button class="btn" data-a="trackSave">Salvar rascunho</button><button class="btn pri" data-a="trackPublish" ${admin?'':'disabled'}>Publicar circuito</button><button class="btn" data-a="trackLoad">Carregar publicado</button></div>
+  </div>`:''}
+  ${admin?`<div class="card mt"><h3>Gerenciar acesso Premium</h3><p class="muted small">Cole o UID da conta após confirmar o pagamento manualmente.</p><input id="trackGrantUid" type="text" placeholder="UID do usuário" style="width:100%"><div class="row mt"><button class="btn pri" data-a="trackGrant">Liberar Premium</button><button class="btn" data-a="trackRevoke">Revogar Premium</button></div></div>`:''}
+  </div>`;
+}
+async function trackEditorLoad(){
+  if(!fbUser){toast('Entre na sua conta primeiro.','bad');return;}
+  const ok=await trackEditorAccess();
+  if(!ok&&!f1IsAdmin()){render();return;}
+  const c=CIRCUITS[TRACK_EDITOR.index];
+  try{const d=await fbDb.collection('circuitPublications').doc(c.id).get();if(d.exists){const v=d.data();TRACK_EDITOR.points=JSON.stringify(v.pts||c.pts,null,2);TRACK_EDITOR.pit=JSON.stringify(v.pit||[],null,2);TRACK_EDITOR.reverse=!!v.reverse;}else{TRACK_EDITOR.points=JSON.stringify(c.pts,null,2);TRACK_EDITOR.pit='[]';}render();}catch(e){toast('Não foi possível carregar: '+e.message,'bad');}
+}
+async function trackEditorSave(publish){
+  if(!fbUser||!fbDb||(!f1IsAdmin()&&!TRACK_EDITOR.access)){toast('Acesso não autorizado.','bad');return;}
+  const c=CIRCUITS[TRACK_EDITOR.index],pe=document.getElementById('trackPoints'),pi=document.getElementById('trackPit');
+  try{const pts=JSON.parse(pe?pe.value:TRACK_EDITOR.points),pit=JSON.parse(pi?pi.value:TRACK_EDITOR.pit);if(!Array.isArray(pts)||pts.length<8||!Array.isArray(pit))throw new Error('Verifique os arrays de pontos e boxes.');const data={circuitId:c.id,ownerUid:fbUser.uid,pts,pit,reverse:TRACK_EDITOR.reverse,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),status:publish?'published':'pending'};
+  if(publish&&!f1IsAdmin())throw new Error('Somente o administrador pode publicar.');
+  if(publish)await fbDb.collection('circuitPublications').doc(c.id).set(data);else await fbDb.collection('circuitDrafts').doc(fbUser.uid+'_'+c.id).set(data);
+  TRACK_EDITOR.points=JSON.stringify(pts,null,2);TRACK_EDITOR.pit=JSON.stringify(pit,null,2);toast(publish?'Circuito publicado no banco global.':'Rascunho salvo para revisão.','ok');
+  }catch(e){toast('Não foi possível salvar: '+e.message,'bad');}
+}
 
 const SCR = {
   pilotcareer() {
@@ -2244,6 +2283,14 @@ function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); comple
 
 /* ===================== AÇÕES ===================== */
 const A = {
+  trackEditor(){U.scr='trackEditor';trackEditorLoad();render();},
+  trackReverse(){TRACK_EDITOR.reverse=!TRACK_EDITOR.reverse;render();},
+  trackSave(){trackEditorSave(false);},
+  trackPublish(){trackEditorSave(true);},
+  trackLoad(){trackEditorLoad();},
+  trackRequest(){if(!fbUser||!fbDb)return;fbDb.collection('editorRequests').doc(fbUser.uid).set({uid:fbUser.uid,email:fbUser.email||'',name:fbUser.displayName||'',status:'requested',createdAt:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>toast('Solicitação enviada ao administrador.','ok')).catch(e=>toast('Falha ao solicitar: '+e.message,'bad'));},
+  async trackGrant(){const el=document.getElementById('trackGrantUid'),uid=(el&&el.value||'').trim();if(!uid||!f1IsAdmin())return;try{await fbDb.collection('editorAccess').doc(uid).set({premium:true,grantedBy:fbUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});toast('Acesso Premium liberado.','ok');}catch(e){toast('Falha: '+e.message,'bad');}},
+  async trackRevoke(){const el=document.getElementById('trackGrantUid'),uid=(el&&el.value||'').trim();if(!uid||!f1IsAdmin())return;try{await fbDb.collection('editorAccess').doc(uid).set({premium:false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});toast('Acesso Premium revogado.','ok');}catch(e){toast('Falha: '+e.message,'bad');}},
   challengeAdmin() { if(!f1IsAdmin()){toast('Acesso restrito ao administrador.','bad');U.scr='menu';render();return;} U.scr='challengeAdmin';render();challengeLoad(); },
   challengeRefresh() { challengeLoad(); },
   challengePublish() { challengePublish(); },
@@ -2353,7 +2400,7 @@ const A = {
   }
 };
 function keepScroll(sel, fn) { const e = $(sel), st = e ? e.scrollTop : 0, ti = document.querySelector('.tw[style*="420px"]'), t2 = ti ? ti.scrollTop : 0; fn(); const n = $(sel); if (n) n.scrollTop = st; const tn = document.querySelector('.tw[style*="420px"]'); if (tn) tn.scrollTop = t2; }
-const CH = {
+const CH = { trackCircuit(v){TRACK_EDITOR.index=+v;TRACK_EDITOR.points='';TRACK_EDITOR.pit='[]';trackEditorLoad();},
   mpStrategy(v,d){if(!MP.championship||MP.championship.sessionIndex!==6)return;mpSetStrategy({id:d.id,k:d.k,v,i:d.i});},
   ncCustom(v, d) { U.nc.custom[d.k] = +v; render(); }, pcField(v,d) { U.pc[d.k]=['seat','number'].includes(d.k)?+v:v; if(d.k==='realId'){const r=F1D.find(x=>x[0]===v);if(r)U.pc.teamId=r[8];} render(); }, myCountry(v) { P().country = v; }, myCol(v, d) { P()[d.k] = v; keepScroll('.wiz', render); }
 };
