@@ -1987,6 +1987,7 @@ async function trackEditorSave(publish){
   }catch(e){toast('Não foi possível salvar: '+e.message,'bad');}
 }
 
+MENUS.trackEditor=trackEditorScreen;
 const SCR = {
   pilotcareer() {
     const d=drv(G.playerDriverId), t=G.teams[d.team], stat=G.dst[d.id]||{pts:0,wins:0,pods:0}, table=driverTable(), rank=table.findIndex(x=>x.id===d.id)+1, teammate=teamDrivers(t).find(x=>x.id!==d.id), ts=teammate?(G.dst[teammate.id]||{pts:0}):{pts:0};
