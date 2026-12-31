@@ -1218,8 +1218,9 @@ function buildPitLane(T) {
   // Desloca a faixa pela normal do próprio traçado, mantendo largura quase constante.
   let area = 0;
   for (let i = 0; i < T.m; i++) { const a=T.sm[i], b=T.sm[(i+1)%T.m]; area += a[0]*b[1]-b[0]*a[1]; }
-  const side = area >= 0 ? 1 : -1, gap = 2.65;
-  const from = -.085, to = .075, count = 64, lane = [];
+  const side = area >= 0 ? 1 : -1, gap = 3.8;
+  // A faixa fica mais afastada do contorno da pista e acompanha a reta de largada.
+  const from = -.075, to = .065, count = 72, lane = [];
   for (let i = 0; i <= count; i++) {
     const p = from + (to-from)*i/count, before=trackPos(T,p-.0012), after=trackPos(T,p+.0012);
     const dx=after[0]-before[0], dy=after[1]-before[1], len=Math.hypot(dx,dy)||1;
