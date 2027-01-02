@@ -396,7 +396,7 @@ const POWER_UNIT_PARTS = {
   2026: [{id:'ice',name:'Motor de combustão (ICE)'},{id:'tc',name:'Turbocompressor (TC)'},{id:'mguk',name:'MGU-K'},{id:'es',name:'Bateria (ES)'},{id:'ce',name:'Eletrônica de controle (CE)'},{id:'ex',name:'Escapamento (EX)'}]
 };
 function powerUnitEra(year){return year<=2012?2012:year<=2014?2014:year<=2021?2021:2026;}
-function powerUnitWearRange(year){return year<=2012?[.05,.09]:year<=2014?[.19,.23]:year<=2021?[.06,.13]:[.10,.19];}
+function powerUnitWearRange(year){return year<=2012?[.018,.03]:year<=2014?[.022,.035]:year<=2021?[.012,.022]:[.015,.025];}
 function newPowerUnit(driverId,year){
   const era=powerUnitEra(year),parts={};
   POWER_UNIT_PARTS[era].forEach(p=>parts[p.id]={wear:0,failures:0,condition:100});
@@ -412,8 +412,10 @@ function syncPowerUnit(c){
   G.powerUnits[c.id]=JSON.parse(JSON.stringify(c.pu));
 }
 function engineFailureRisk(year,wear){
-  const base=year<=2012?.055:year<=2014?.045:year<=2021?.010:.018;
-  return base*(wear>=.45?2.6:wear>=.30?1.45:1);
+  // Probabilidade-base por componente e por corrida; desgaste eleva o risco gradualmente.
+  // Valores calibrados para a frota sem um menu de troca de componentes entre GPs.
+  const base=year<=2012?.008:year<=2014?.006:year<=2021?.002:.0025;
+  return base*(wear>=.45?2.2:wear>=.30?1.4:1);
 }
 const TEAMS = [
   { id: 'mcl', name: 'McLaren Mastercard F1 Team', short: 'McLaren', country: 'Reino Unido', col: '#ff8000', eng: 'mercedes', boss: 'Andrea Stella', car: 88, bud: 250, d: ['nor', 'pia'] },
@@ -1261,7 +1263,7 @@ const Store = {
   set(k, v) { if (this.test()) { localStorage.setItem(k, v); } else this.mem[k] = v; },
   del(k) { if (this.test()) { try { localStorage.removeItem(k); } catch (e) { } } else delete this.mem[k]; }
 };
-function validState(g) { return !!g && g.v === VERSION && g.teams && g.drivers && g.teams[g.teamId] && Number.isFinite(g.money) && Array.isArray(g.ledger) && g.wk && Number.isInteger(g.round) && g.round >= 0 && g.round < NR && g.fac && g.board; }
+function validState(g) { const rounds=g&&g.year===2012?TRACK12.length:(g&&HIST_SEASONS[g.year]?HIST_SEASONS[g.year].calendar.length:SEASON_2026.circuits.length); return !!g && g.v === VERSION && g.teams && g.drivers && g.teams[g.teamId] && Number.isFinite(g.money) && Array.isArray(g.ledger) && g.wk && Number.isInteger(g.round) && g.round >= 0 && g.round < rounds && g.fac && g.board; }
 function saveGame() { if (!G || G.draft) return { ok: false, msg: 'Nada para salvar.' }; try { G.savedAt = Date.now(); Store.set(SAVE_KEY + G.slot, JSON.stringify(G)); if (fbUser) f1CloudSave(G.slot, G); return { ok: true }; } catch (e) { return { ok: false, msg: 'Não foi possível gravar no armazenamento do navegador (' + (e && e.name || 'erro') + ').' }; } }
 function readSlot(slot) { const raw = Store.get(SAVE_KEY + slot); if (!raw) return { empty: true }; try { const g = JSON.parse(raw); if (!validState(g)) return { bad: true, msg: 'Dados incompatíveis com esta versão do jogo.' }; return { g }; } catch (e) { return { bad: true, msg: 'Dados corrompidos.' }; } }
 function loadGame(slot) { const r = readSlot(slot); if (r.g) { G = r.g; ensureRegulation(); ensurePowerUnits(); if (!G.calendarEra) G.calendarEra = G.year; if (!G.transferHistory) G.transferHistory = []; applySeason(G.year || 2026, G.calendarEra); return { ok: true }; } return { ok: false, msg: r.empty ? 'Espaço vazio.' : r.msg }; }
