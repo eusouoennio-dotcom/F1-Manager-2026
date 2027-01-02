@@ -1376,11 +1376,10 @@ function consume(S, c, dp, dt, k) {
       if(c.st==='run'&&S.rng()<risk){
         state.failures=(state.failures||0)+1;state.wear=Math.max(state.wear,.46);state.condition=clamp(100-state.wear*100,0,100);
         retire(S,c,'Falha: '+part.name);
-        if(c.isP)ev(S,c.name+': falha em '+part.name+'. O componente precisará ser substituído.','bad');
       }
     });
-    const avg=parts.reduce((sum,p)=>sum+(c.pu.parts[p.id]?.wear||0),0)/parts.length;
-    c.enginePenalty=avg>=.30?Math.min(.12,(avg-.30)*.22):0;
+    const maxWear=Math.max(...parts.map(p=>c.pu.parts[p.id]?.wear||0));
+    c.enginePenalty=maxWear>=.30?Math.min(.12,(maxWear-.30)*.22):0;
   }
   if (S.type === 'R') c.fuel -= S.fuelLap * c.cons * FUELM[c.fm].c * PACE[c.pace].f * (S.sc ? .45 : 1) * dp;
   if (isKers2012() && S.type === 'R') {
