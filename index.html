@@ -242,6 +242,7 @@ button.reference-card:hover{transform:skewX(-2deg) translateY(-7px);border-color
 .wx{display:flex;gap:10px;padding:7px 10px;border-bottom:1px solid var(--ln);font-size:11px;flex-wrap:wrap;flex-shrink:0}.wx b{font-size:12px}.wx span{color:var(--mu)}.mapbox .session-circuit-map{padding:8px 10px}.bottom .body{min-height:0}.bottom .evl{overflow:auto}
 .cards{overflow:auto!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;background:none!important;border:0!important}.dcard{margin:0;min-width:0}
 .dcard{background:var(--pn);border:1px solid var(--ln);border-top:3px solid var(--c);border-radius:6px;padding:9px 10px;margin-bottom:8px}
+.kers-meter{display:flex;flex-direction:column;gap:4px;min-width:0;padding:2px 0}.kers-caption{font-size:11px;color:var(--mu)}.kers-bars{display:flex;gap:5px;align-items:center;height:22px}.kers-bars i{display:block;flex:1;height:19px;min-width:12px;border:1px solid #526174;border-radius:3px;background:#101a29;box-shadow:inset 0 1px 3px #000}.kers-bars i.full{background:linear-gradient(180deg,#ffe58a,#d79b28);border:2px solid #ffdc70;box-shadow:0 0 7px rgba(255,190,55,.32),inset 0 1px 2px #fff8}.kers-read{font-size:10px;color:var(--tx);font-variant-numeric:tabular-nums}
 .dcard .h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.dcard .speedline{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 7px;padding:6px 7px;background:#0a1322;border:1px solid var(--ln);border-radius:4px;font-size:11px;color:var(--mu)}.dcard .speedline b{color:var(--tx);font-variant-numeric:tabular-nums}.dcard .h .pos{font-size:20px;font-weight:800;min-width:38px}.dcard .h b{font-size:15px}.dcard .h .st{margin-left:auto;font-size:11px;color:var(--mu);text-transform:uppercase}
 .kvs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px;color:var(--mu);margin-bottom:6px}.kvs b{display:block;color:var(--tx);font-size:12.5px;font-variant-numeric:tabular-nums}
 .mt4{margin-top:5px}.lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:6px 0 3px;display:flex;justify-content:space-between}
@@ -1192,6 +1193,9 @@ const isSlick = c => c === 'S' || c === 'M' || c === 'H';
 function wearPen(w) { return w < .5 ? w : w + (w - .5) * (w - .5) * 9; }
 function wetPen(c, wet) { if (isSlick(c)) return wet < .08 ? 0 : (wet - .08) * 30; if (c === 'I') return 2.5 + Math.abs(wet - .4) * 6; return 4 + Math.abs(wet - .85) * 5; }
 function tempPen(c) { if (!isSlick(c.ty)) return 0; return c.tt < 88 ? (88 - c.tt) * .02 : c.tt > 106 ? (c.tt - 106) * .03 : 0; }
+function isKers2012() { return !!(G && G.year === 2012); }
+function kersBars(c) { return Math.max(0,Math.min(5,Math.ceil((c.kersCharge||0)/2))); }
+function kersBraking(S,c) { const T=S.trk, m=T&&T.m; if(!m)return false; const p=((c.dist%1)+1)%1, ix=Math.floor(p*m), a=T.sm[(ix-2+m)%m], b=T.sm[ix], d=T.sm[(ix+2)%m]; const h1=Math.atan2(b[1]-a[1],b[0]-a[0]),h2=Math.atan2(d[1]-b[1],d[0]-b[0]); let turn=Math.abs(h2-h1);if(turn>Math.PI)turn=2*Math.PI-turn;return turn>.16; }
 function ev(S, txt, kind) { S.ev.unshift({ t: S.t, lap: S.lead || 0, seg: S.seg, txt, kind: kind || '' }); if (S.ev.length > 80) S.ev.length = 80; }
 
 /* ---------- traçado ---------- */
@@ -1262,7 +1266,7 @@ function forecastFor(id) { const S = { type: id[0], ci: CIRCUITS[G.round] }; mkW
 function ltFor(S, c) {
   const ci = S.ci, a = c.a; let t = ci.base + (95 - c.carR) * .085 + (95 - a.pace) * .028;
   t += TY[c.ty].off + wearPen(c.wear) * TY[c.ty].deg + tempPen(c) + wetPen(c.ty, S.wet); if (S.wet > .15) t += (95 - a.wet) * .05 * S.wet;
-  t += c.fuel * .03 + PACE[c.pace].dt + FUELM[c.fm].dt + ((c.em < 2 || c.ers > 1) ? ERSM[c.em].dt : 0);
+  t += c.fuel * .03 + PACE[c.pace].dt + FUELM[c.fm].dt + (isKers2012() ? (c.kersOn && c.kersCharge>0 ? -.48 : 0) : ((c.em < 2 || c.ers > 1) ? ERSM[c.em].dt : 0));
   t -= .3 * c.setup; t += S.wind * .004 + c.noise; if (S.type !== 'R') t -= .45 * S.evo + (S.type === 'Q' ? .12 * (S.seg - 1) : 0);
   return t;
 }
@@ -1273,8 +1277,14 @@ function wearRate(S, c) {
 function consume(S, c, dp, dt, k) {
   c.wear += wearRate(S, c) * dp * k;
   if (S.type === 'R') c.fuel -= S.fuelLap * c.cons * FUELM[c.fm].c * PACE[c.pace].f * (S.sc ? .45 : 1) * dp;
-  c.ers = clamp(c.ers + (S.sc ? 20 : ERSM[c.em].ch) * dp, 0, 100);
-  if (c.ers <= 0 && c.em >= 2) { c.em = 1; c.stance = ''; if (c.isP && S.type === 'R') ev(S, c.name + ': bateria esgotada — ERS voltou para Neutro.', 'warn'); }
+  if (isKers2012() && S.type === 'R') {
+    c.kersCharge = clamp(c.kersCharge == null ? 10 : c.kersCharge,0,10);
+    if (c.kersOn && c.kersCharge>0) { c.kersCharge=Math.max(0,c.kersCharge-dt); if(c.kersCharge<=0){c.kersOn=false;if(c.isP)ev(S,c.name+': KERS esgotado — bateria sem carga.','warn');} }
+    else if (!c.kersOn && kersBraking(S,c)) c.kersCharge=clamp(c.kersCharge+dt*.25,0,10);
+  } else {
+    c.ers = clamp(c.ers + (S.sc ? 20 : ERSM[c.em].ch) * dp, 0, 100);
+    if (c.ers <= 0 && c.em >= 2) { c.em = 1; c.stance = ''; if (c.isP && S.type === 'R') ev(S, c.name + ': bateria esgotada — ERS voltou para Neutro.', 'warn'); }
+  }
   const tg = (isSlick(c.ty) ? 70 : 58) + S.track * .62 + (c.pace - 1) * 8 + (c.ty === 'S' ? 4 : c.ty === 'H' ? -6 : 0) - (S.sc ? 18 : 0) - S.wet * 20; c.tt += (tg - c.tt) * Math.min(1, dt * .035);
 }
 function newNoise(S, c) { const u = S.rng() + S.rng() + S.rng() - 1.5; c.noise = u * (.14 + (100 - c.a.cons) * .014); }
@@ -1301,7 +1311,7 @@ function pickDry(S, c, left) {
 /* ---------- criação ---------- */
 function mkCar(S, d, t, slot, i) {
   const E = ENGINES[t.eng], isP = G.mode === 'drivercareer' ? d.id === G.playerDriverId : t.id === G.teamId, ops = teamOps(t), a = {}; for (const k in d.a) a[k] = d.a[k];
-  return { id: d.id, name: lastName(d.name), full: d.name, short: shortName(d.name), tid: t.id, col: t.col, isP, slot, a, carR: carRating(t, S.ci), rel: (t.car.rel + E.rel) / 2, cons: E.cons, crew: ops.crew, strat: ops.strat, setup: isP ? (G.wk.setup[d.id] || 0) : ops.setupAI, tdata: isP ? (G.wk.tyre[d.id] || 0) : ops.setupAI * .9, dist: 0, lap: 0, st: 'garage', ph: '', ty: 'M', wear: 0, tt: 80, age: 0, fuel: 0, fm: 1, ers: 80, em: 1, pace: 2, stance: '', noise: 0, pend: 0, last: 0, best: 0, lapStart: 0, stops: 0, plan: [], used: [], stints: [], auto: !isP, held: false, pitT: 0, nextOut: 0, readyAt: 0, runLeft: 0, lapsDone: 0, pen: 0, pos: i + 1, grid: i + 1, why: '', prog: 'bal', selTy: 'S', selLaps: 3, pitSel: 'M', pitReq: false, passes: 0, ord: i, elim: 0, q: [0, 0, 0], finT: 0, lastPit: 0 };
+  return { id: d.id, name: lastName(d.name), full: d.name, short: shortName(d.name), tid: t.id, col: t.col, isP, slot, a, carR: carRating(t, S.ci), rel: (t.car.rel + E.rel) / 2, cons: E.cons, crew: ops.crew, strat: ops.strat, kersCharge: 10, kersOn: false, setup: isP ? (G.wk.setup[d.id] || 0) : ops.setupAI, tdata: isP ? (G.wk.tyre[d.id] || 0) : ops.setupAI * .9, dist: 0, lap: 0, st: 'garage', ph: '', ty: 'M', wear: 0, tt: 80, age: 0, fuel: 0, fm: 1, ers: 80, em: 1, pace: 2, stance: '', noise: 0, pend: 0, last: 0, best: 0, lapStart: 0, stops: 0, plan: [], used: [], stints: [], auto: !isP, held: false, pitT: 0, nextOut: 0, readyAt: 0, runLeft: 0, lapsDone: 0, pen: 0, pos: i + 1, grid: i + 1, why: '', prog: 'bal', selTy: 'S', selLaps: 3, pitSel: 'M', pitReq: false, passes: 0, ord: i, elim: 0, q: [0, 0, 0], finT: 0, lastPit: 0 };
 }
 function createSession(id) {
   const ci = CIRCUITS[G.round], type = id[0], idx = STAGES.findIndex(s => s.id === id);
@@ -2199,10 +2209,10 @@ function cardHtml(S, c, i) {
   if (S.type === 'R') return `<div class="dcard" style="--c:${c.col}" id="${k}">${head}
     <div class="speedline"><span>Velocidade <b id="${k}speed">— km/h</b></span><span>Máxima <b id="${k}maxspeed">— km/h</b></span><span>Última <b id="${k}last"></b></span><span>Melhor <b id="${k}best"></b></span></div>
     <div class="kvs"><div>À frente<b id="${k}ga"></b></div><div>Atrás<b id="${k}gb"></b></div><div>Combustível<b id="${k}fuelval"></b></div><div>Volta<b id="${k}lapval"></b></div></div>
-    <div class="meters">${mt('wear', 'Pneus')}${mt('tt', 'Temp.')}${mt('fuel', 'Combust.')}${mt('ers', G.year === 2012 ? 'KERS' : 'ERS')}</div>
+    <div class="meters">${mt('wear', 'Pneus')}${mt('tt', 'Temp.')}${mt('fuel', 'Combust.')}${G.year === 2012 ? '<div class="kers-meter"><span class="kers-caption">KERS · 5 níveis</span><div class="kers-bars" id="'+k+'kersbars">'+Array.from({length:5},(_,n)=>'<i></i>').join('')+'</div><span class="kers-read" id="'+k+'kerstxt">10,0 s disponíveis</span></div>' : mt('ers', 'ERS')}</div>
     <div class="lbl"><span>Ritmo</span></div>${segBtns(i, 'pace', ['Conservar', 'Leve', 'Padrão', 'Agressivo', 'Atacar'])}
     <div class="lbl"><span>Combustível</span><span id="${k}fd"></span></div>${segBtns(i, 'fm', ['Economia', 'Equilibrado', 'Agressivo'])}
-    <div class="lbl"><span>${G.year === 2012 ? 'KERS' : 'ERS'}</span></div>${segBtns(i, 'em', ['Recarregar', 'Neutro', 'Ultrapass.', 'Defesa'])}
+    ${G.year === 2012 ? '<div class="lbl"><span>KERS · ativação manual</span><span>2 segundos por palito</span></div><div class="seg"><button data-a="cmd" data-k="'+i+'" data-f="kers" class="red" id="'+k+'kersbtn">ATIVAR KERS</button></div>' : '<div class="lbl"><span>ERS</span></div>'+segBtns(i, 'em', ['Recarregar', 'Neutro', 'Ultrapass.', 'Defesa'])}
     <div class="lbl"><span>Comandos</span></div><div class="seg"><button data-a="cmd" data-k="${i}" data-f="atk" class="red">Ultrapassar</button><button data-a="cmd" data-k="${i}" data-f="def" class="red">Defender posição</button><button data-a="cmd" data-k="${i}" data-f="traf">Consultar tráfego</button></div>
     <div class="lbl"><span>Boxes — composto</span><span id="${k}plan"></span></div>${tys}
     <div class="seg mt4"><button data-a="cmd" data-k="${i}" data-f="box" class="red" style="flex:1.6">Entrar nos boxes</button><button data-a="cmd" data-k="${i}" data-f="planM">Parada −1</button><button data-a="cmd" data-k="${i}" data-f="planP">Parada +1</button><button data-a="cmd" data-k="${i}" data-f="planX">Cancelar</button></div>
@@ -2277,7 +2287,7 @@ function updateHud() {
     const k = 'k' + i, card = document.getElementById(k); if (!card) return; const ty = TY[c.ty];
     setT(k + 'pos', c.elim ? 'P' + c.pos : c.st === 'out' ? 'AB' : 'P' + c.pos); setT(k + 'last', ft(c.last)); setT(k + 'best', ft(c.best));
     setW(k + 'wear', (1 - c.wear) * 100, ty.col); setT(k + 'wearl', ty.n.split(' ')[0]); setT(k + 'weart', Math.round(Math.max(0, c.wear) * 100) + '% uso');
-    setW(k + 'ers', c.ers, c.ers < 20 ? 'var(--bad)' : 'var(--ok)'); setT(k + 'erst', Math.round(c.ers) + '%');
+    if (!isKers2012()) { setW(k + 'ers', c.ers, c.ers < 20 ? 'var(--bad)' : 'var(--ok)'); setT(k + 'erst', Math.round(c.ers) + '%'); } else { const bars=card.querySelectorAll('#'+k+'kersbars i'), count=kersBars(c); bars.forEach((bar,n)=>bar.classList.toggle('full',n<count)); setT(k+'kerst',(c.kersCharge||0).toFixed(1).replace('.',',')+' s disponíveis'); const kb=document.getElementById(k+'kersbtn'); if(kb){kb.textContent=c.kersOn?'DESATIVAR KERS':'ATIVAR KERS';kb.classList.toggle('on',!!c.kersOn);kb.disabled=c.st!=='run'||(!c.kersOn&&(c.kersCharge||0)<.05);}}
     if (R) {
       setT(k + 'st', c.st === 'out' ? 'Abandonou — ' + c.why : c.st === 'pit' ? 'Nos boxes' : c.st === 'fin' ? 'Bandeirada' : 'Volta ' + Math.min(S.laps, Math.max(0, c.lap) + 1) + (c.held ? ' · no tráfego' : '') + ' · ' + c.stops + ' parada(s)');
       setT(k + 'ga', c.st === 'run' ? gp(gapA(S, c)) : '—'); setT(k + 'gb', c.st === 'run' ? gp(gapB(S, c)) : '—'); setT(k + 'speed', c.st === 'run' ? Math.round(c.speed || 0)+' km/h' : '— km/h'); setT(k + 'maxspeed', Math.round(c.maxSpeed || 0)+' km/h'); setT(k + 'fuelval', Math.max(0,c.fuel).toFixed(1)+' kg'); setT(k + 'lapval', Math.max(0,c.lap+1)+'/'+S.laps);
@@ -2292,7 +2302,7 @@ function updateHud() {
     }
     card.querySelectorAll('button[data-f]').forEach(b => {
       const f = b.dataset.f, v = b.dataset.v; let on = false;
-      if (f === 'pace' || f === 'fm' || f === 'em') on = c[f] === +v; else if (f === 'pitSel' || f === 'selTy' || f === 'prog') on = c[f] === v; else if (f === 'selLaps') on = c.selLaps === +v; else if (f === 'atk') on = c.stance === 'atk'; else if (f === 'def') on = c.stance === 'def'; else if (f === 'box') on = c.pitReq; else if (f === 'auto') on = c.auto;
+      if (f === 'pace' || f === 'fm' || f === 'em') on = c[f] === +v; else if (f === 'kers') on = !!c.kersOn; else if (f === 'pitSel' || f === 'selTy' || f === 'prog') on = c[f] === v; else if (f === 'selLaps') on = c.selLaps === +v; else if (f === 'atk') on = c.stance === 'atk'; else if (f === 'def') on = c.stance === 'def'; else if (f === 'box') on = c.pitReq; else if (f === 'auto') on = c.auto;
       b.classList.toggle('on', on); if (f === 'send') b.disabled = c.st !== 'garage' || S.over || !!c.elim || S.t < c.readyAt; if (f === 'callIn') b.disabled = c.st !== 'run' || c.ph === 'in';
     });
   });
@@ -2419,9 +2429,10 @@ const A = {
     else if (f === 'traf') { if (c.st !== 'run') info('Carro fora da pista.'); else { const r = pitRejoin(S, c); info('Tráfego: à frente ' + gp(gapA(S, c)) + ', atrás ' + gp(gapB(S, c)) + '. Parando agora volta em P' + r.pos + (r.ahead ? ', ' + r.ahead.gap.toFixed(1) + 's atrás de ' + r.ahead.name : ' com pista livre') + (r.behind ? ' e ' + r.behind.gap.toFixed(1) + 's à frente de ' + r.behind.name : '') + '.'); } }
     else {
       if (S.type === 'R') {
-        if (f === 'pace') { c.pace = +v; c.stance = ''; } else if (f === 'fm') c.fm = +v; else if (f === 'em') { c.em = +v; c.stance = ''; }
-        else if (f === 'atk') { if (c.stance === 'atk') { c.stance = ''; c.em = 1; c.pace = 1; } else { c.stance = 'atk'; c.pace = 4; c.em = c.ers > 5 ? 2 : 1; info('Atacando: ritmo forte e ERS em ultrapassagem. Atenção ao desgaste e à bateria.'); } }
-        else if (f === 'def') { if (c.stance === 'def') { c.stance = ''; c.em = 1; } else { c.stance = 'def'; c.pace = 2; c.em = c.ers > 5 ? 3 : 1; info('Defendendo: ERS em modo defesa.'); } }
+        if (f === 'kers' && isKers2012()) { if(c.kersOn){c.kersOn=false;info('KERS desativado. A recuperação acontece nas zonas de frenagem.');} else if((c.kersCharge||0)>0.05){c.kersOn=true;info('KERS ativado: cada palito representa 2 segundos de utilização.');} else info('KERS sem carga. Aguarde a recuperação nas frenagens.'); }
+        else if (f === 'pace') { c.pace = +v; c.stance = ''; } else if (f === 'fm') c.fm = +v; else if (f === 'em') { c.em = +v; c.stance = ''; }
+        else if (f === 'atk') { if (c.stance === 'atk') { c.stance = ''; c.em = 1; c.pace = 1; } else { c.stance = 'atk'; c.pace = 4; if(!isKers2012())c.em = c.ers > 5 ? 2 : 1; info('Atacando: ritmo forte. '+(isKers2012()?'Ative o KERS manualmente quando quiser.':'Atenção ao desgaste e à bateria.')); } }
+        else if (f === 'def') { if (c.stance === 'def') { c.stance = ''; c.em = 1; } else { c.stance = 'def'; c.pace = 2; if(!isKers2012())c.em = c.ers > 5 ? 3 : 1; info(isKers2012()?'Defendendo: KERS permanece sob seu controle manual.':'Defendendo: ERS em modo defesa.'); } }
         else if (f === 'pitSel') { c.pitSel = v; if (c.plan[0]) c.plan[0].c = v; }
         else if (f === 'box') { c.pitReq = !c.pitReq; info(c.pitReq ? 'Parada confirmada para o fim desta volta: ' + TY[c.pitSel].n + '.' : 'Parada cancelada.'); }
         else if (f === 'planM' || f === 'planP') { const mn = Math.max(1, Math.max(0, c.lap) + 1); if (!c.plan[0]) c.plan.unshift({ lap: clamp(mn + 2, mn, S.laps - 1), c: c.pitSel }); else c.plan[0].lap = clamp(c.plan[0].lap + (f === 'planP' ? 1 : -1), mn, S.laps - 1); }
