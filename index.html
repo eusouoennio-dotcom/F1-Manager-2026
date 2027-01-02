@@ -1641,6 +1641,7 @@ function transferPilot(teamId){
 /* ===================== INTERFACE ===================== */
 let CFG = { speed: 2, autosave: true }; let MP = { peer:null, conn:null, room:'', name:'Jogador', role:'', players:[], status:'desconectado', ready:false, error:'', chat:[], phase:'lobby', season:null, mode:null, teams:{}, confirmed:{}, championship:null };
 let U = { scr: 'menu', tab: {}, nc: { slot: 1, mode: 'official', diff: 'normal', custom: { rival: 0, cost: 1, board: 0, aidev: 1 }, team: null } }; let RUN = null;
+let GP_BACKUP = null, GP_ACTIVE = false;
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 function fm(v) { if (!Number.isFinite(v)) { console.error('valor monetário inválido', v); return 'R$ — mi'; } return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' mi'; }
@@ -1944,6 +1945,24 @@ async function challengeUnpublish(){
 }
 
 const MENUS = {
+  gpAdmin() {
+    if(!f1IsAdmin()){U.scr='menu';return this.menu();}
+    const q=U.gp||(U.gp={year:2026,teamId:TEAMS[0]?.id||'',driverId:'',circuitId:CIRCUITS[0]?.id||''});
+    const team=TEAMS.find(t=>t.id===q.teamId)||TEAMS[0];
+    const drivers=F1D.filter(d=>team&&d[8]===team.id);
+    if(!drivers.some(d=>d[0]===q.driverId))q.driverId=drivers[0]?.[0]||'';
+    const circuit=CIRCUITS.find(c=>c.id===q.circuitId)||CIRCUITS[0];
+    return `<div class="wiz"><div class="row"><div><h1>MY GRAND PRIX</h1><p class="muted">Ambiente de testes exclusivo do administrador</p></div><span class="sp"></span><span class="tag r">ACESSO ADM</span><button class="btn" data-a="gpExit">Voltar ao menu</button></div>
+      <div class="card mt"><h3>Configuração da corrida</h3><div class="grid g2">
+        <label>Temporada<select data-c="gpField" data-k="year" style="width:100%"><option value="2026" ${q.year===2026?'selected':''}>2026</option><option value="2021" ${q.year===2021?'selected':''}>2021</option><option value="2014" ${q.year===2014?'selected':''}>2014</option><option value="2012" ${q.year===2012?'selected':''}>2012</option></select></label>
+        <label>Equipe<select data-c="gpField" data-k="teamId" style="width:100%">${TEAMS.map(t=>`<option value="${esc(t.id)}" ${team&&team.id===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
+        <label>Carro<select disabled style="width:100%"><option>${team?esc(team.name+' — carro da temporada '+q.year):'Selecione uma equipe'}</option></select></label>
+        <label>Piloto<select data-c="gpField" data-k="driverId" style="width:100%">${drivers.map(d=>`<option value="${esc(d[0])}" ${d[0]===q.driverId?'selected':''}>${esc(d[1])}</option>`).join('')}</select></label>
+        <label style="grid-column:1/-1">Circuito<select data-c="gpField" data-k="circuitId" style="width:100%">${CIRCUITS.map(c=>`<option value="${esc(c.id)}" ${c.id===q.circuitId?'selected':''}>${esc(c.gp+' — '+c.name)}</option>`).join('')}</select></label>
+      </div><p class="note">A corrida começa diretamente. Não haverá TL1, TL2, TL3 nem classificação. O modo não altera carreira, campeonato, contratos ou orçamento.</p>
+      <div class="row mt"><button class="btn pri" data-a="gpStart" ${team&&q.driverId&&circuit?'':'disabled'}>INICIAR CORRIDA</button><button class="btn" data-a="gpRestart" ${GP_ACTIVE?'':'disabled'}>REINICIAR TESTE</button></div></div>
+      <div class="card mt"><h3>Objetivo do teste</h3><p>Verificar o sentido de percurso, a linha de largada/chegada, a entrada e a saída dos boxes e o movimento dos carros no circuito selecionado.</p></div></div>`;
+  },
   challengeAdmin() {
     if (!f1IsAdmin()) { U.scr='menu'; return this.menu(); }
     const range=challengeWeekRange(),active=WEEKLY_CHALLENGE.active,ranking=WEEKLY_CHALLENGE.ranking,history=WEEKLY_CHALLENGE.history;
@@ -1988,7 +2007,7 @@ const MENUS = {
         <button class="reference-card myteam-card" data-a="myTeamStart"><span class="reference-card-symbol">M<span>1</span></span><span class="reference-card-content"><strong>MYTEAM</strong><small>Crie sua própria equipe e leve-a ao topo.</small></span><span class="reference-card-arrow">›</span></button>
         ${f1IsAdmin()?'<button class="reference-card challenge-card" data-a="challengeAdmin"><span class="reference-card-symbol">♜</span><span class="reference-card-content"><strong>DESAFIO</strong><small>Painel administrativo do desafio semanal.</small></span><span class="reference-card-arrow">ACESSAR ADM ›</span></button>':'<div class="reference-card challenge-card unavailable"><span class="reference-card-symbol">♜</span><span class="reference-card-content"><strong>DESAFIO</strong><small>Enfrente desafios especiais e dispute o ranking semanal.</small></span><span class="reference-card-arrow">EM BREVE</span></div>'}
         <button class="reference-card pilot-card" data-a="pcStart"><span class="reference-card-symbol">🏁</span><span class="reference-card-content"><strong>CARREIRA DE PILOTO</strong><small>Entre no grid, dispute corridas e construa sua trajetória.</small></span><span class="reference-card-arrow">›</span></button>
-        ${f1IsAdmin()?'<button class="reference-card settings-card" data-a="trackEditor"><span class="reference-card-symbol">⌁</span><span class="reference-card-content"><strong>EDITOR DE TRAÇADOS</strong><small>Área exclusiva do administrador.</small></span><span class="reference-card-arrow">ACESSAR ADM ›</span></button>':''}<button class="reference-card settings-card" data-a="settings"><span class="reference-card-symbol">⚙</span><span class="reference-card-content"><strong>CONFIGURAÇÕES</strong><small>Ajuste o jogo do seu jeito.</small></span><span class="reference-card-arrow">›</span></button>
+        ${f1IsAdmin()?'<button class="reference-card settings-card" data-a="gpOpen"><span class="reference-card-symbol">GP</span><span class="reference-card-content"><strong>MY GRAND PRIX</strong><small>Teste circuitos em uma corrida direta. Área exclusiva do administrador.</small></span><span class="reference-card-arrow">ACESSAR ADM ›</span></button>':''}${f1IsAdmin()?'<button class="reference-card settings-card" data-a="trackEditor"><span class="reference-card-symbol">⌁</span><span class="reference-card-content"><strong>EDITOR DE TRAÇADOS</strong><small>Área exclusiva do administrador.</small></span><span class="reference-card-arrow">ACESSAR ADM ›</span></button>':''}<button class="reference-card settings-card" data-a="settings"><span class="reference-card-symbol">⚙</span><span class="reference-card-content"><strong>CONFIGURAÇÕES</strong><small>Ajuste o jogo do seu jeito.</small></span><span class="reference-card-arrow">›</span></button>
       </main>
       <div class="reference-footer"><span>ⓘ &nbsp; Bem-vindo ao F1 Manager 2026!</span><b>♛</b><b class="sponsor-pirelli">PIRELLI</b><b>aramco</b><b class="sponsor-dhl">DHL</b><b>QATAR AIRWAYS</b><b>aws</b><b>◉ MSC</b><b>◈ crypto.com</b></div>
       <div class="reference-slogan"><b>╱╱</b> GERENCIE. ESTRATEGIZE. CONQUISTE.</div>
@@ -2436,7 +2455,7 @@ function showSessionEnd() {
 function premiumSeasonNotice(year) {
   modal(`<div style="text-align:center"><div style="font-size:34px;margin-bottom:8px">🔒</div><h3>Temporada ${year} — conteúdo premium</h3><p>Esta temporada está bloqueada nesta versão. O acesso é liberado mediante pagamento único de <b>R$ 5,00</b>.</p><div class="card mt" style="text-align:left"><div class="lbl">Chave PIX (telefone)</div><div class="row"><b style="font-size:18px;letter-spacing:.5px">86 9981-2713</b><span class="sp"></span><button class="btn sm pri" data-a="copyPremiumPix">Copiar</button></div><p class="small muted" style="margin-bottom:0">Valor: R$ 5,00 · Pagamento único</p></div><p class="note">Após o pagamento, o desbloqueio precisa ser confirmado pelo responsável pelo jogo. Esta versão não verifica pagamentos automaticamente.</p><div class="row mt"><span class="sp"></span><button class="btn" data-a="close">Voltar</button></div></div>`);
 }
-function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); completeSession(S); RUN = null; const o = $('#endov'); if (o) o.remove(); U.scr = 'weekend'; U.tab.wr = null; autosave(); render(); window.scrollTo(0, 0); }
+function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); const isGP=!!RUN.gp||GP_ACTIVE; if(!isGP)completeSession(S); RUN = null; const o = $('#endov'); if (o) o.remove(); if(isGP){U.scr='gpAdmin';render();return;} U.scr = 'weekend'; U.tab.wr = null; autosave(); render(); window.scrollTo(0, 0); }
 
 /* ===================== AÇÕES ===================== */
 const A = {
@@ -2454,6 +2473,11 @@ const A = {
   challengePublish() { challengePublish(); },
   challengeUnpublish() { challengeUnpublish(); },
   challengeBack() { U.scr='menu';render(); },
+  gpOpen(){if(!f1IsAdmin()){toast('My Grand Prix é exclusivo do administrador.','bad');return;}U.gp={year:2026,teamId:TEAMS[0]?.id||'',driverId:'',circuitId:CIRCUITS[0]?.id||''};const t=TEAMS[0];U.gp.driverId=F1D.find(d=>t&&d[8]===t.id)?.[0]||'';U.scr='gpAdmin';render();},
+  gpExit(){if(RUN){cancelAnimationFrame(RUN.raf);RUN=null;}if(GP_BACKUP){G=GP_BACKUP.G;TEAMS.splice(0,TEAMS.length,...GP_BACKUP.TEAMS);F1D.splice(0,F1D.length,...GP_BACKUP.F1D);FREE.splice(0,FREE.length,...GP_BACKUP.FREE);F2D.splice(0,F2D.length,...GP_BACKUP.F2D);F3D.splice(0,F3D.length,...GP_BACKUP.F3D);CIRCUITS.splice(0,CIRCUITS.length,...GP_BACKUP.CIRCUITS);GP_BACKUP=null;}GP_ACTIVE=false;U.scr='menu';render();},
+  async gpStart(){if(!f1IsAdmin())return;const q=U.gp||{},year=+q.year;applySeason(year);const team=TEAMS.find(t=>t.id===q.teamId),driver=F1D.find(d=>d[0]===q.driverId&&d[8]===q.teamId),ci=CIRCUITS.find(c=>c.id===q.circuitId);if(!team||!driver||!ci){toast('Confira equipe, piloto e circuito.','bad');return;}if(RUN){cancelAnimationFrame(RUN.raf);RUN=null;}if(!GP_BACKUP)GP_BACKUP={G,TEAMS:TEAMS.slice(),F1D:F1D.slice(),FREE:FREE.slice(),F2D:F2D.slice(),F3D:F3D.slice(),CIRCUITS:CIRCUITS.slice()};G=baseState(0,'normal');G.mode='drivercareer';G.teamId=team.id;G.playerDriverId=driver[0];G.year=year;G.calendarEra=year;G.wk={stage:4,setup:{},tyre:{},res:{},grid:null,plan:{}};G.seed=(Date.now()^Math.floor(Math.random()*1e9))|0;initStandings();GP_ACTIVE=true;const selected=CIRCUITS.find(c=>c.id===q.circuitId);if(!selected.svgFile)selected.svgFile=circuitSvgFile(selected.id,year);U.scr='gpAdmin';$('#app').innerHTML='<div class="card">Carregando circuito para o teste…</div>';try{await loadCircuitSvgTrack(selected);G.round=CIRCUITS.indexOf(selected);const S=createSession('R');RUN={S,speed:CFG.speed,acc:0,last:performance.now(),uiT:0,btab:'ev',mine:S.cars.filter(c=>c.isP).sort((a,b)=>a.slot-b.slot),mk:{},shown:false,gp:true};U.scr='session';$('#app').innerHTML='';render();RUN.raf=requestAnimationFrame(loop);}catch(e){console.error(e);toast('Não foi possível iniciar a corrida: '+(e.message||'erro'),'bad');U.scr='gpAdmin';render();}},
+  gpRestart(){if(!f1IsAdmin())return;this.gpStart();},
+  
   startGame() { U.scr='menu'; render(); },
   loginGoogle() { f1Login('google'); }, loginFacebook() { f1Login('facebook'); }, logoutFirebase() { f1Logout(); },
   showIntro() { U.scr='splash'; render(); },
@@ -2559,7 +2583,7 @@ const A = {
   }
 };
 function keepScroll(sel, fn) { const e = $(sel), st = e ? e.scrollTop : 0, ti = document.querySelector('.tw[style*="420px"]'), t2 = ti ? ti.scrollTop : 0; fn(); const n = $(sel); if (n) n.scrollTop = st; const tn = document.querySelector('.tw[style*="420px"]'); if (tn) tn.scrollTop = t2; }
-const CH = { trackCircuit(v){TRACK_EDITOR.index=+v;TRACK_EDITOR.points='';TRACK_EDITOR.pit='[]';trackEditorLoad();},
+const CH = { gpField(v,d){if(!f1IsAdmin())return;const q=U.gp||(U.gp={});q[d.k]=d.k==='year'?+v:v;if(d.k==='year'){applySeason(+v);q.teamId=TEAMS[0]?.id||'';q.driverId=F1D.find(x=>x[8]===q.teamId)?.[0]||'';q.circuitId=CIRCUITS[0]?.id||'';}else if(d.k==='teamId'){const row=F1D.find(x=>x[8]===v);q.driverId=row?.[0]||'';}render();}, trackCircuit(v){TRACK_EDITOR.index=+v;TRACK_EDITOR.points='';TRACK_EDITOR.pit='[]';trackEditorLoad();},
   mpStrategy(v,d){if(!MP.championship||MP.championship.sessionIndex!==6)return;mpSetStrategy({id:d.id,k:d.k,v,i:d.i});},
   ncCustom(v, d) { U.nc.custom[d.k] = +v; render(); }, pcField(v,d) { U.pc[d.k]=['seat','number'].includes(d.k)?+v:v; if(d.k==='realId'){const r=F1D.find(x=>x[0]===v);if(r)U.pc.teamId=r[8];} render(); }, myCountry(v) { P().country = v; }, myCol(v, d) { P()[d.k] = v; keepScroll('.wiz', render); }
 };
