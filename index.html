@@ -225,22 +225,24 @@ button.reference-card:hover{transform:skewX(-2deg) translateY(-7px);border-color
 .steps b{display:block;font-size:13px;text-transform:uppercase}.steps span{font-size:11px;color:var(--mu)}
 .stints{display:flex;height:12px;border-radius:3px;overflow:hidden;background:#070d18}.stints i{display:block;height:100%;border-right:1px solid #070d18}
 /* sessão ao vivo */
-.ses{display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr) minmax(320px,380px);grid-template-rows:auto 1fr 210px;gap:8px;padding:8px;height:100vh;height:100dvh;background:var(--bg)}
+@media(max-width:900px){.ses{height:auto;min-height:100dvh;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(230px,auto) minmax(260px,auto) minmax(210px,auto) auto}.ses-top{grid-column:1/3}.tower{grid-column:1;grid-row:2}.mapbox{grid-column:2;grid-row:2;min-height:260px}.bottom{grid-column:1/3;grid-row:3;min-height:220px}.cards{grid-column:1/3;grid-row:4;grid-template-columns:repeat(2,minmax(0,1fr))}.trow,.tcols{grid-template-columns:20px 4px 32px minmax(40px,.8fr) minmax(40px,.8fr) 18px 35px 48px;font-size:10px}}@media(max-width:600px){.ses{display:flex;flex-direction:column;height:auto;min-height:100dvh}.ses-top{position:relative}.tower{min-height:280px}.mapbox{min-height:270px}.bottom{min-height:230px}.cards{display:flex!important;flex-direction:column}.dcard .seg button{font-size:10px;padding:7px 2px}.trow,.tcols{grid-template-columns:18px 4px 28px minmax(35px,.8fr) minmax(35px,.8fr) 16px 32px 44px;gap:3px;padding:4px 3px;font-size:9px}.trow .ty{width:14px;height:14px;font-size:8px}.wx{gap:7px}.ses-top .clk{font-size:17px}}
+
+.ses{display:grid;grid-template-columns:minmax(285px,340px) minmax(300px,1fr) minmax(270px,330px);grid-template-rows:auto minmax(260px,1fr) minmax(205px,auto);gap:8px;padding:8px;height:100vh;height:100dvh;background:var(--bg)}
 .ses .pn{background:var(--pn);border:1px solid var(--ln);border-radius:6px;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column}
 .ses-top{grid-column:1/4;display:flex;align-items:center;gap:12px;padding:6px 12px;background:linear-gradient(90deg,#0d1728,#0a111e);border:1px solid var(--ln);border-bottom:2px solid var(--red);border-radius:6px;flex-wrap:wrap}
 .ses-top .nm{font-weight:800;text-transform:uppercase;letter-spacing:.05em}.ses-top .clk{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-width:120px}
 .spd{display:flex;gap:3px}.spd button{background:#0a1322;border:1px solid var(--ln);padding:5px 9px;border-radius:3px;font-size:12px;font-weight:600;min-width:36px}.spd button.on{background:var(--red);border-color:var(--red)}
 .flag{padding:3px 10px;border-radius:3px;font-weight:700;font-size:12px;text-transform:uppercase}.flag.g{background:#17553a}.flag.y{background:var(--wa);color:#111}.flag.c{background:#fff;color:#111}
-.tower{grid-row:2/4;grid-column:1}.mapbox{grid-row:2;grid-column:2}.bottom{grid-row:3;grid-column:2}.tower .hd,.pn .hd{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--mu);padding:8px 10px;border-bottom:1px solid var(--ln);display:flex;gap:8px;flex-shrink:0}
+.tower{grid-row:2;grid-column:1}.mapbox{grid-row:2;grid-column:2}.bottom{grid-row:2;grid-column:3}.cards{grid-row:3;grid-column:1/4}.tower .hd,.pn .hd{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--mu);padding:8px 10px;border-bottom:1px solid var(--ln);display:flex;gap:8px;flex-shrink:0}
 .tower .rows{overflow:auto;flex:1}
-.trow{display:grid;grid-template-columns:24px 5px 1fr 62px 22px 62px;gap:6px;align-items:center;padding:3px 8px;border-bottom:1px solid #15223a;font-size:12.5px;font-variant-numeric:tabular-nums}
+.trow{display:grid;grid-template-columns:22px 5px 38px minmax(48px,.8fr) minmax(48px,.8fr) 22px 44px 58px;gap:4px;align-items:center;padding:4px 6px;border-bottom:1px solid #15223a;font-size:11px;font-variant-numeric:tabular-nums}.tcols{display:grid;grid-template-columns:22px 5px 38px minmax(48px,.8fr) minmax(48px,.8fr) 22px 44px 58px;gap:4px;padding:5px 6px;color:var(--mu);font-size:9px;text-transform:uppercase;border-bottom:1px solid var(--ln)}.trow .abbr{font-weight:800;letter-spacing:.03em}.trow .remain{font-size:10px;text-align:right;color:#c9d5e6}
 .trow.me{background:rgba(74,168,255,.14)}.trow.out{opacity:.45}.trow .p{font-weight:700;text-align:center}.trow .cb{height:16px;border-radius:2px}.trow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.trow .g,.trow .l{text-align:right;color:#c9d5e6}.trow .l{color:var(--mu);font-size:11.5px}
 .trow .ty{width:17px;height:17px;border-width:2.5px;font-size:9px}
 .mapbox{position:relative;min-height:0}.mapbox svg{flex:1;min-height:0;width:100%;height:100%;display:block}.mapbox .session-circuit-map{padding:10px 14px;overflow:visible}
-.wx{display:flex;gap:14px;padding:7px 12px;border-bottom:1px solid var(--ln);font-size:12px;flex-wrap:wrap;flex-shrink:0}.wx b{font-size:13px}.wx span{color:var(--mu)}
-.cards{grid-row:2/4;grid-column:3;overflow:auto!important;display:block!important;background:none!important;border:0!important}
+.wx{display:flex;gap:10px;padding:7px 10px;border-bottom:1px solid var(--ln);font-size:11px;flex-wrap:wrap;flex-shrink:0}.wx b{font-size:12px}.wx span{color:var(--mu)}.mapbox .session-circuit-map{padding:8px 10px}.bottom .body{min-height:0}.bottom .evl{overflow:auto}
+.cards{overflow:auto!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:8px;background:none!important;border:0!important}.dcard{margin:0;min-width:0}
 .dcard{background:var(--pn);border:1px solid var(--ln);border-top:3px solid var(--c);border-radius:6px;padding:9px 10px;margin-bottom:8px}
-.dcard .h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.dcard .h .pos{font-size:20px;font-weight:800;min-width:38px}.dcard .h b{font-size:15px}.dcard .h .st{margin-left:auto;font-size:11px;color:var(--mu);text-transform:uppercase}
+.dcard .h{display:flex;align-items:center;gap:8px;margin-bottom:6px}.dcard .speedline{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 7px;padding:6px 7px;background:#0a1322;border:1px solid var(--ln);border-radius:4px;font-size:11px;color:var(--mu)}.dcard .speedline b{color:var(--tx);font-variant-numeric:tabular-nums}.dcard .h .pos{font-size:20px;font-weight:800;min-width:38px}.dcard .h b{font-size:15px}.dcard .h .st{margin-left:auto;font-size:11px;color:var(--mu);text-transform:uppercase}
 .kvs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px;color:var(--mu);margin-bottom:6px}.kvs b{display:block;color:var(--tx);font-size:12.5px;font-variant-numeric:tabular-nums}
 .mt4{margin-top:5px}.lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:6px 0 3px;display:flex;justify-content:space-between}
 .seg{display:flex;gap:3px}.seg button{flex:1;background:#0a1322;border:1px solid var(--ln);padding:5px 2px;border-radius:3px;font-size:11px;line-height:1.1}.seg button.on{background:var(--ac);border-color:var(--ac);color:#04121f;font-weight:700}.seg button.tyb.on{background:var(--c);border-color:var(--c);color:#111}
@@ -1461,7 +1463,7 @@ function stepRace(S, dt) {
     if (S.sc) { const g = prev ? (prev.dist - c.dist) * ci.base * 1.5 : 0; lt = (!prev || g < 1) ? ci.base * 1.5 : ci.base * 1.18; }
     if (c.pend > 0) { lt *= 2.2; c.pend -= dt; }
     if (S.t < 4) lt *= 2 - S.t * .25;
-    let dp = dt / lt; c.held = false;
+    let dp = dt / lt; c.speed = dt > 0 ? dp * ci.km * 3600 / dt : (c.speed || 0); c.maxSpeed = Math.max(c.maxSpeed || 0, c.speed); c.held = false;
     if (prev && S.t > S.freeUntil) { const room = prev.dist - (S.sc ? .8 : .22) / lt - c.dist; if (dp > room) { dp = Math.max(0, room); c.held = true; } }
     const b = c.dist; c.dist += dp; consume(S, c, dp, dt, 1);
     if (c.fuel <= 0) { c.fuel = 0; retire(S, c, 'Sem combustível'); continue; }
@@ -2195,7 +2197,8 @@ function cardHtml(S, c, i) {
   const tys = `<div class="seg">${['S', 'M', 'H', 'I', 'W'].map(t => `<button class="tyb" style="--c:${TY[t].col}" data-a="cmd" data-k="${i}" data-f="${S.type === 'R' ? 'pitSel' : 'selTy'}" data-v="${t}" title="${TY[t].n}">${t}</button>`).join('')}</div>`;
   const head = `<div class="h"><span class="pos" id="${k}pos"></span><b>${esc(c.full)}</b><span class="st" id="${k}st"></span></div>`;
   if (S.type === 'R') return `<div class="dcard" style="--c:${c.col}" id="${k}">${head}
-    <div class="kvs"><div>À frente<b id="${k}ga"></b></div><div>Atrás<b id="${k}gb"></b></div><div>Última<b id="${k}last"></b></div><div>Melhor<b id="${k}best"></b></div></div>
+    <div class="speedline"><span>Velocidade <b id="${k}speed">— km/h</b></span><span>Máxima <b id="${k}maxspeed">— km/h</b></span><span>Última <b id="${k}last"></b></span><span>Melhor <b id="${k}best"></b></span></div>
+    <div class="kvs"><div>À frente<b id="${k}ga"></b></div><div>Atrás<b id="${k}gb"></b></div><div>Combustível<b id="${k}fuelval"></b></div><div>Volta<b id="${k}lapval"></b></div></div>
     <div class="meters">${mt('wear', 'Pneus')}${mt('tt', 'Temp.')}${mt('fuel', 'Combust.')}${mt('ers', G.year === 2012 ? 'KERS' : 'ERS')}</div>
     <div class="lbl"><span>Ritmo</span></div>${segBtns(i, 'pace', ['Conservar', 'Leve', 'Padrão', 'Agressivo', 'Atacar'])}
     <div class="lbl"><span>Combustível</span><span id="${k}fd"></span></div>${segBtns(i, 'fm', ['Economia', 'Equilibrado', 'Agressivo'])}
@@ -2217,7 +2220,7 @@ function sessionSkeleton() {
   const tabs = S.type === 'R' ? [['ev', 'Eventos'], ['ty', 'Mapa de pneus'], ['nx', 'Próximas voltas'], ['ci', 'Circuito']] : [['ev', 'Eventos'], ['ci', 'Circuito']];
   return `<div class="ses"><div class="ses-top"><span class="nm">${STAGES.find(s => s.id === S.id).name} · ${esc(ci.gp)}</span><span class="clk" id="clk"></span><span id="flag"></span><span class="sp"></span>
     <div class="spd" id="spd"><button data-a="spd" data-v="0" title="Pausar">❚❚</button>${[1, 2, 4, 6, 8, 16].map(v => `<button data-a="spd" data-v="${v}">${v}x</button>`).join('')}</div><button class="btn sm" data-a="simRest">Simular até o fim</button><button class="btn sm" data-a="quitSes">Sair</button></div>
-  <div class="pn tower"><div class="hd"><span id="twh"></span></div><div class="rows" id="tower"></div></div>
+  <div class="pn tower"><div class="hd"><span id="twh">Classificação</span></div><div class="rows" id="tower"></div></div>
   <div class="pn mapbox"><div class="wx" id="wx"></div><svg viewBox="-3 -2 106 66" id="map" class="session-circuit-map" preserveAspectRatio="xMidYMid meet"><path d="${T.d}" fill="none" stroke="#2b3d5e" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#0e1626" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#5d7399" stroke-width=".25" stroke-dasharray="1.2 1.6" stroke-linejoin="round"/><path id="pitLanePath" d="${RUN.pitPath}" fill="none" stroke="#d6a84b" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/><path d="${RUN.pitPath}" fill="none" stroke="#3b2b14" stroke-width=".35" stroke-dasharray="1.2 1.2"/><line id="startFinishLine" x1="${s0[0] - nx * 2.2}" y1="${s0[1] - ny * 2.2}" x2="${s0[0] + nx * 2.2}" y2="${s0[1] + ny * 2.2}" stroke="#fff" stroke-width=".9"/><text id="pitLaneLabel" x="${RUN.pit[0] - nx * 2.3}" y="${RUN.pit[1] - ny * 2.3 - 1}" font-size="2.2" fill="#e6bd68" text-anchor="middle">PIT LANE</text>
     <g id="cars">${S.cars.map(c => `<g id="m_${c.id}" style="display:none"><circle r="${c.isP ? 2 : 1.45}" fill="${c.col}" stroke="${c.isP ? '#fff' : '#060a12'}" stroke-width="${c.isP ? .55 : .35}"/>${c.isP ? `<text y="-2.8" font-size="2.6" font-weight="700" fill="#fff" text-anchor="middle">${c.short}</text>` : ''}</g>`).join('')}</g>
     <text x="50" y="63.4" font-size="1.9" fill="#55657f" text-anchor="middle">Traçado do circuito • carros seguem esta mesma linha</text></svg></div>
@@ -2254,9 +2257,12 @@ function updateHud() {
   let h = '';
   if (R) {
     const b = raceBoard(S), ld = b[0], ref = S.sc ? ci.base * 1.5 : ci.base + 1; setT('twh', 'Classificação geral — diferença para o líder');
+    h = '<div class="tcols"><span>P</span><span></span><span>PIL.</span><span>À FRENTE</span><span>LÍDER</span><span>PN</span><span>REST.</span><span>ÚLT. VOLTA</span></div>';
     b.forEach((c, i) => {
-      let g; if (c.st === 'out') g = 'AB'; else if (i === 0) g = c.st === 'fin' ? 'Vencedor' : 'Líder'; else if (c.st === 'fin') g = ld.lap - c.lap > 0 ? '+' + (ld.lap - c.lap) + ' V' : '+' + ((c.finT + c.pen) - (ld.finT + ld.pen)).toFixed(1); else if (c.st === 'pit') g = 'BOX'; else { const dd = (ld.st === 'fin' ? ld.lap : ld.dist) - c.dist; g = dd >= 1 ? '+' + Math.floor(dd) + ' V' : '+' + (dd * ref).toFixed(1); }
-      h += `<div class="trow ${c.isP ? 'me' : ''} ${c.st === 'out' ? 'out' : ''}"><span class="p">${c.st === 'out' ? '–' : i + 1}</span><span class="cb" style="background:${c.col}"></span><span class="n">${esc(c.name)}</span><span class="g">${g}</span>${tyDot(c.ty)}<span class="l">${c.st === 'out' ? esc(c.why.slice(0, 9)) : ft(c.last)}</span></div>`;
+      const lapDiff = ld ? Math.max(0, Math.floor((ld.st === 'fin' ? ld.lap : ld.dist) - (c.st === 'fin' ? c.lap : c.dist))) : 0;
+      const gapText = (target) => { if (c.st === 'out') return 'AB'; if (i === 0 && target === 'leader') return 'LÍDER'; if (lapDiff > 0 && target === 'leader') return '+' + lapDiff + (lapDiff === 1 ? ' VOLTA' : ' VOLTAS'); if (c.st === 'fin' && ld.st === 'fin') return '+' + Math.max(0,(c.finT+c.pen)-(ld.finT+ld.pen)).toFixed(3)+'s'; const delta = target === 'leader' ? (ld.dist-c.dist) : (b[i-1] ? b[i-1].dist-c.dist : 0); return target === 'ahead' && i===0 ? 'LÍDER' : '+'+Math.max(0,delta*ref).toFixed(1)+'s'; };
+      const remain = c.st === 'out' ? '—' : Math.round((1-clamp(c.wear,0,1))*100)+'%';
+      h += `<div class="trow ${c.isP ? 'me' : ''} ${c.st === 'out' ? 'out' : ''}"><span class="p">${c.st === 'out' ? '–' : i + 1}</span><span class="cb" style="background:${c.col}"></span><span class="abbr" title="${esc(c.full)}">${esc(c.short)}</span><span class="g">${gapText('ahead')}</span><span class="g">${gapText('leader')}</span>${tyDot(c.ty)}<span class="remain">${remain}</span><span class="l">${c.st === 'out' ? esc(c.why.slice(0, 12)) : ft(c.last)}</span></div>`;
     });
   } else {
     const b = timedBoard(S), best = b[0] && b[0].best; setT('twh', S.type === 'Q' ? 'Q' + S.seg + ' — melhores voltas' + (S.seg < 3 ? ' (zona de eliminação abaixo da linha)' : '') : 'Melhores voltas'); const act = b.filter(c => !c.elim).length, cut = S.type === 'Q' && S.seg < 3 ? act - (S.seg === 1 ? qElim(S.cars.length) : Math.max(0, act - 10)) : -1;
@@ -2274,7 +2280,7 @@ function updateHud() {
     setW(k + 'ers', c.ers, c.ers < 20 ? 'var(--bad)' : 'var(--ok)'); setT(k + 'erst', Math.round(c.ers) + '%');
     if (R) {
       setT(k + 'st', c.st === 'out' ? 'Abandonou — ' + c.why : c.st === 'pit' ? 'Nos boxes' : c.st === 'fin' ? 'Bandeirada' : 'Volta ' + Math.min(S.laps, Math.max(0, c.lap) + 1) + (c.held ? ' · no tráfego' : '') + ' · ' + c.stops + ' parada(s)');
-      setT(k + 'ga', c.st === 'run' ? gp(gapA(S, c)) : '—'); setT(k + 'gb', c.st === 'run' ? gp(gapB(S, c)) : '—');
+      setT(k + 'ga', c.st === 'run' ? gp(gapA(S, c)) : '—'); setT(k + 'gb', c.st === 'run' ? gp(gapB(S, c)) : '—'); setT(k + 'speed', c.st === 'run' ? Math.round(c.speed || 0)+' km/h' : '— km/h'); setT(k + 'maxspeed', Math.round(c.maxSpeed || 0)+' km/h'); setT(k + 'fuelval', Math.max(0,c.fuel).toFixed(1)+' kg'); setT(k + 'lapval', Math.max(0,c.lap+1)+'/'+S.laps);
       const hot = c.tt > 106, cold = c.tt < 88 && isSlick(c.ty); setW(k + 'tt', (c.tt - 60) / 60 * 100, hot ? 'var(--bad)' : cold ? 'var(--ac)' : 'var(--ok)'); setT(k + 'ttt', Math.round(c.tt) + '°C');
       setW(k + 'fuel', c.fuel / c.fuel0 * 100, 'var(--wa)'); setT(k + 'fuelt', c.fuel.toFixed(1) + ' kg'); setT(k + 'weart', Math.round(Math.max(0, c.wear) * 100) + '% · ' + c.age + 'v');
       const left = S.laps - Math.max(0, c.lap) - (c.dist - Math.floor(c.dist)), fdl = c.fuel / (S.fuelLap * c.cons * FUELM[c.fm].c * PACE[c.pace].f) - left, fd = document.getElementById(k + 'fd'); fd.textContent = c.st === 'run' ? (fdl >= 0 ? '+' : '') + fdl.toFixed(1) + ' volta(s) de margem' : ''; fd.className = fdl < 0 ? 'bad' : 'ok';
