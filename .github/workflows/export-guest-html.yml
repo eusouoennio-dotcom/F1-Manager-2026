@@ -1,0 +1,20 @@
+name: Export guest HTML
+on:
+  push:
+    paths:
+      - 'F1_Manager_Convidado_Teste.html'
+      - '.github/workflows/export-guest-html.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: F1_Manager_Convidado_Teste
+          path: F1_Manager_Convidado_Teste.html
+          if-no-files-found: error
+          retention-days: 7
