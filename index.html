@@ -1419,7 +1419,7 @@ function mkCar(S, d, t, slot, i) {
 }
 function createSession(id) {
   const ci = CIRCUITS[G.round], type = id[0], idx = STAGES.findIndex(s => s.id === id);
-  const S = { id, type, ci, rng: makeRng(G.seed * 31 + G.year * 977 + G.round * 131 + idx * 7919 + 11), t: 0, done: false, ev: [], cars: [], laps: ci.laps, seg: 1, fl: null, sc: 0, scEnd: 0, evo: 0, over: false, dur: type === 'P' ? 1800 : QDUR[0], trk: buildTrack(ci.id === 'bah' ? (ci.trackPublicationVersion ? ci.pts : (ci._svgPts || ci.pts)).slice().reverse() : (ci.trackPublicationVersion ? ci.pts : (ci._svgPts || ci.pts))), wetEver: false, lead: 0, nFin: 0, finishing: false, order: [], zones: ci.ovt > .6 ? [.06, .45, .78] : ci.ovt > .3 ? [.06, .55] : [.06] };
+  const S = { id, type, ci, rng: makeRng(G.seed * 31 + G.year * 977 + G.round * 131 + idx * 7919 + 11), t: 0, done: false, ev: [], cars: [], laps: ci.laps, seg: 1, fl: null, sc: 0, scEnd: 0, evo: 0, over: false, dur: type === 'P' ? 1800 : QDUR[0], trk: buildTrack(ci.svgFile === 'bahrain-1' ? (ci.trackPublicationVersion ? ci.pts : (ci._svgPts || ci.pts)).slice().reverse() : (ci.trackPublicationVersion ? ci.pts : (ci._svgPts || ci.pts))), wetEver: false, lead: 0, nFin: 0, finishing: false, order: [], zones: ci.ovt > .6 ? [.06, .45, .78] : ci.ovt > .3 ? [.06, .55] : [.06] };
   const startKey = 'f1m26_start_offset_v2_' + (G.year || YEAR0) + '_' + ci.id, savedStart = localStorage.getItem(startKey);
   S.trk.offset = savedStart === null ? estimateMainStraightOffset(S.trk) : (Number(savedStart) || 0);
   mkWeather(S, idx);
