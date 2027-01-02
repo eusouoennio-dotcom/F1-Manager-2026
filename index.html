@@ -411,6 +411,33 @@ function syncPowerUnit(c){
   G.powerUnits=G.powerUnits||{};
   G.powerUnits[c.id]=JSON.parse(JSON.stringify(c.pu));
 }
+function puPartPrice(era,partId){
+  const base=era===2012?1.15:era===2014?2.1:era===2021?2.4:3.0;
+  const factor=partId==='ice'?2.4:partId==='tc'||partId==='mguh'?1.35:partId==='es'?1.2:partId==='gearbox'?1.1:.85;
+  return Math.round(base*factor*10)/10;
+}
+function puBuyPart(driverId,partId){
+  const d=drv(driverId),era=powerUnitEra(G.year),part=(POWER_UNIT_PARTS[era]||[]).find(p=>p.id===partId);
+  if(!d||!part)return toast('Componente inválido.','bad');
+  const pu=G.powerUnits[driverId]||(G.powerUnits[driverId]=newPowerUnit(driverId,G.year));
+  pu.stock=pu.stock||{};const cost=puPartPrice(era,partId);
+  if(!spend(cost,'manutencao',`Compra de componente: ${part.name} — ${d.name}`))return toast('Orçamento insuficiente para comprar este componente.','bad');
+  pu.stock[partId]=(pu.stock[partId]||0)+1;done(null,`${part.name} comprado e adicionado ao estoque.`);
+}
+function puInstallPart(driverId,partId){
+  const d=drv(driverId),era=powerUnitEra(G.year),part=(POWER_UNIT_PARTS[era]||[]).find(p=>p.id===partId);
+  if(!d||!part)return toast('Componente inválido.','bad');
+  const pu=G.powerUnits[driverId]||(G.powerUnits[driverId]=newPowerUnit(driverId,G.year));
+  pu.stock=pu.stock||{};pu.history=pu.history||{};
+  if(!(pu.stock[partId]>0))return toast('Não há componente novo disponível no estoque.','bad');
+  const old=pu.parts[partId]||{wear:0,failures:0,condition:100};
+  const condition=clamp(Number(old.condition??(100-(old.wear||0)*100)),0,100);
+  (pu.history[partId]||(pu.history[partId]=[])).push({condition,wear:Number(old.wear||0),failures:Number(old.failures||0),year:G.year,round:G.round,removedAt:Date.now()});
+  pu.parts[partId]={wear:0,failures:0,condition:100};pu.stock[partId]--;
+  pu.rates=pu.rates||{};delete pu.rates[partId];
+  if(pu.stock[partId]<=0)delete pu.stock[partId];
+  done(null,`${part.name} novo instalado em ${d.name}.`);
+}
 function engineFailureRisk(year,wear){
   // Probabilidade-base por componente e por corrida; desgaste eleva o risco gradualmente.
   // Valores calibrados para a frota sem um menu de troca de componentes entre GPs.
@@ -2074,10 +2101,10 @@ const MENUS = {
 };
 
 /* ---------- casca da carreira ---------- */
-const NAV = [['home', 'Início'], ['pilotcareer','Minha carreira'], ['weekend', 'Fim de semana'], ['team', 'Pilotos'], ['market', 'Mercado'], ['juniors', 'F2, F3 e Academia'], ['staff', 'Funcionários'], ['hq', 'Sede'], ['car', 'Carro'], ['finance', 'Finanças'], ['sponsors', 'Patrocinadores'], ['calendar', 'Calendário'], ['standings', 'Campeonato'], ['regulations', 'Regulamentos'], ['teamchange', 'Mudar de equipe'], ['save', 'Salvar / Menu']];
+const NAV = [['home', 'Início'], ['pilotcareer','Minha carreira'], ['weekend', 'Fim de semana'], ['team', 'Pilotos'], ['market', 'Mercado'], ['juniors', 'F2, F3 e Academia'], ['staff', 'Funcionários'], ['hq', 'Sede'], ['car', 'Carro'], ['powertrain', 'Unidade de potência'], ['finance', 'Finanças'], ['sponsors', 'Patrocinadores'], ['calendar', 'Calendário'], ['standings', 'Campeonato'], ['regulations', 'Regulamentos'], ['teamchange', 'Mudar de equipe'], ['save', 'Salvar / Menu']];
 function shell(inner) {
   const t = P(), ci = CIRCUITS[G.round], rdy = G.projects.filter(p => p.stage === 'designed' || p.stage === 'ready').length, pilotMode=G.mode==='drivercareer', pd=pilotMode?drv(G.playerDriverId):null;
-  const navList=pilotMode?NAV.filter(n=>['pilotcareer','weekend','car','calendar','standings','regulations','save'].includes(n[0])).map(n=>n[0]==='car'?[n[0],'P&D']:n):NAV.filter(n=>n[0]!=='pilotcareer'&&(n[0]!=='teamchange'||G.mode!=='myteam'));
+  const navList=pilotMode?NAV.filter(n=>['pilotcareer','weekend','car','powertrain','calendar','standings','regulations','save'].includes(n[0])).map(n=>n[0]==='car'?[n[0],'P&D']:n):NAV.filter(n=>n[0]!=='pilotcareer'&&(n[0]!=='teamchange'||G.mode!=='myteam'));
   return `<div class="shell"><header class="top"><div class="brand">F1 <b>MANAGER</b></div><div class="tm">${logo(t, 30)}<span>${esc(t.short)}</span></div>
   <div class="kv"><span>Temporada</span><b>${G.year} · Etapa ${G.round + 1}/${NR}</b></div><div class="kv"><span>Próximo GP</span><b>${esc(ci.gp)}</b></div>${G.mpCareer?`<div class="kv"><span>Multiplayer</span><b>${MP.role==='host'?'Anfitrião':'Convidado'} · ${esc(MP.room||'Sala')}</b></div>`:''}${pilotMode?`<div class="kv"><span>Piloto</span><b>${esc(pd?pd.name:'—')}</b></div><div class="kv"><span>Reputação</span><b>${G.pilotProfile?G.pilotProfile.rep:50}/100</b></div>`:`<div class="kv"><span>Caixa</span><b class="${G.money < 0 ? 'bad' : ''}">${fm(G.money)}</b></div><div class="kv"><span>Diretoria</span><b class="${G.board.conf < 30 ? 'bad' : G.board.conf > 65 ? 'ok' : ''}">${G.board.conf}%</b></div>`}<span class="sp"></span>${G.mpCareer?'<button class="btn sm" data-a="mpShowChampionship">Painel Multiplayer</button>':''}<button class="btn sm" data-a="saveNow">Salvar</button></header>
   <nav class="side">${navList.map(n => `<button class="${U.scr === n[0] ? 'on' : ''}" data-a="nav" data-v="${n[0]}">${n[1]}${n[0] === 'car' && rdy ? `<span class="badge">${rdy}</span>` : ''}${n[0] === 'weekend' && G.wk.stage < 5 ? `<span class="badge">${STAGES[G.wk.stage].id.replace('P', 'TL')}</span>` : ''}</button>`).join('')}</nav><main class="main" id="main">${inner}</main></div>`;
@@ -2208,6 +2235,27 @@ const SCR = {
     return title('Sede da equipe', `<span class="muted">Manutenção: ${fm(raceCosts().fac)}/GP${G.setup > 0 ? ' · Fundo de montagem: ' + fm(G.setup) : ''}</span>`) + `<div class="grid g4">${FACS.map(f => {
       const x = G.fac[f.id]; return `<div class="card"><h3>${f.name}</h3><div class="row"><span class="big">Nv ${x.lvl}</span><span class="pips">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= x.lvl ? 'on' : ''}"></i>`).join('')}</span></div><p class="small muted" style="min-height:52px">${f.ben}</p><div class="small">Manutenção: <b>${fm(.02 * x.lvl * x.lvl)}</b>/GP</div>${x.up ? `<div class="lbl"><span>Obra para nível ${x.lvl + 1}</span><b>${Math.max(0, Math.ceil(x.up.left))} dias</b></div>${bar(100 - x.up.left / x.up.total * 100, 'var(--wa)')}` : x.lvl >= 5 ? '<p class="ok small">Nível máximo.</p>' : `<div class="small">Melhoria: <b>${fm(facCost(f.id))}</b> · ${facDays(f.id)} dias</div><button class="btn sm pri mt4" data-a="upFac" data-id="${f.id}" ${canAfford(Math.max(0, facCost(f.id) - (G.setup || 0))) ? '' : 'disabled'}>Melhorar para nível ${x.lvl + 1}</button>`}</div>`;
     }).join('')}</div><p class="note">O tempo avança entre as etapas do calendário; obras e projetos progridem conforme os dias entre um GP e outro.</p>`;
+  },
+  powertrain() {
+    ensurePowerUnits();
+    const era=powerUnitEra(G.year), parts=POWER_UNIT_PARTS[era];
+    const roster=G.mode==='drivercareer'?[drv(G.playerDriverId)].filter(Boolean):teamDrivers(P());
+    const status=(q)=>q>=70?['ok','Boa']:q>=40?['warn','Atenção']:['bad','Crítica'];
+    const price=(id)=>puPartPrice(era,id);
+    return title('Unidade de potência',`<span class="muted">${G.year} · especificação ${era}</span>`)+
+      `<div class="card"><h3>Gestão dos componentes mecânicos</h3><p class="muted small">Consulte o desgaste real acumulado, compre componentes novos e substitua as peças. Cada peça retirada fica guardada no histórico, sem apagar o desgaste anterior.</p><div class="small muted">Os custos são descontados do orçamento da equipe.</div></div>`+
+      roster.map(d=>{
+        const team=G.teams[d.team]||P(),engine=ENGINES[team.eng]||{name:'—'};
+        const pu=G.powerUnits[d.id]||(G.powerUnits[d.id]=newPowerUnit(d.id,G.year));
+        if(pu.era!==era){const fresh=newPowerUnit(d.id,G.year);pu.era=fresh.era;pu.parts=Object.assign({},fresh.parts,pu.parts||{});parts.forEach(p=>{if(!pu.parts[p.id])pu.parts[p.id]=fresh.parts[p.id];});pu.era=era;}
+        pu.stock=pu.stock||{};pu.history=pu.history||{};
+        return `<div class="card mt"><div class="row"><div><h3>${esc(d.name)}</h3><span class="muted small">${esc(team.short||'Piloto')} · ${esc(engine.name||'Unidade de potência')}</span></div><span class="sp"></span><span class="tag">${parts.length} componentes</span></div>
+        <div class="grid g2 mt">${parts.map(p=>{
+          const q=pu.parts[p.id]||(pu.parts[p.id]={wear:0,failures:0,condition:100}),condition=clamp(Number(q.condition??(100-(q.wear||0)*100)),0,100),st=status(condition),stock=Number(pu.stock[p.id]||0),cost=price(p.id);
+          return `<div class="card" style="background:var(--bg2);padding:10px"><div class="row"><b>${esc(p.name)}</b><span class="sp"></span><b class="${st[0]}">${Math.round(condition)}%</b></div><div class="lbl"><span class="muted">Condição</span><span>${st[1]}</span></div>${bar(condition,condition>=70?'var(--ok)':condition>=40?'var(--wa)':'var(--bad)')}<div class="row small muted mt"><span>Desgaste: ${Math.round(clamp((q.wear||0)*100,0,100))}%</span><span>Falhas: ${q.failures||0}</span></div><div class="row small mt"><span class="muted">Novas disponíveis: ${stock}</span><span class="sp"></span><b>${fm(cost)}</b></div><div class="grid g2 mt"><button class="btn" data-a="puBuy" data-driver="${esc(d.id)}" data-part="${esc(p.id)}" ${canAfford(cost)?'':'disabled'}>Comprar novo</button><button class="btn pri" data-a="puInstall" data-driver="${esc(d.id)}" data-part="${esc(p.id)}" ${stock>0?'':'disabled'}>Instalar novo</button></div></div>`;
+        }).join('')}</div>
+        <div class="card mt" style="background:var(--bg2)"><h3>Histórico de componentes</h3>${parts.map(p=>{const h=pu.history[p.id]||[];return `<div class="row small mt"><span>${esc(p.name)}</span><span class="sp"></span><span class="muted">${h.length? h.slice(-3).reverse().map(x=>`Retirado com ${Math.round(x.condition)}% de condição`).join(' · '):'Nenhuma troca registrada'}</span></div>`;}).join('')}</div></div>`;
+      }).join('')+`<p class="note">Comprar não instala automaticamente. Use “Instalar novo” para substituir a peça atual. O componente retirado permanece registrado no histórico.</p>`;
   },
   car() {
     const t = P(), cp = carParts(t), E = ENGINES[t.eng], ci = CIRCUITS[G.round], rk = Object.values(G.teams).map(x => ({ x, r: carRating(x, ci) })).sort((a, b) => b.r - a.r), kind = U.tab.pk || 'part', part = U.tab.pp || 'fw', rush = !!U.tab.pr, inf = projInfo(kind, part, rush), nd = G.projects.filter(p => p.stage === 'design').length, nf = G.projects.filter(p => p.stage === 'fab').length;
@@ -2466,6 +2514,8 @@ function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); const 
 
 /* ===================== AÇÕES ===================== */
 const A = {
+  puBuy(d){puBuyPart(d.driver,d.part);},
+  puInstall(d){puInstallPart(d.driver,d.part);},
   trackEditor(){if(!f1IsAdmin()){toast('Editor exclusivo do administrador.','bad');U.scr='menu';render();return;}U.scr='trackEditor';trackEditorLoad();render();},
   trackReverse(){TRACK_EDITOR.reverse=!TRACK_EDITOR.reverse;render();setTimeout(trackEditorPreview,0);},
   trackPreview(){trackEditorPreview();},
