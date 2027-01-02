@@ -1320,7 +1320,7 @@ function initRace(S) {
   S.order.forEach((c, i) => {
     c.pos = c.grid = i + 1; c.dist = -(i + 1) * .0016; c.lap = -1; c.st = 'run'; c.auto = !c.isP; c.fuel = S.laps * S.fuelLap * c.cons + 1.2; c.fuel0 = c.fuel;
     const pl = c.isP && G.wk.plan[c.id] ? { start: G.wk.plan[c.id].start, stops: G.wk.plan[c.id].stops.map(s => ({ lap: s.lap, c: s.c })) } : suggestPlan(ci, c.a.tyre, c.strat, S.rng);
-    c.plan = pl.stops.slice().sort((a, b) => a.lap - b.lap); c.ty = pl.start; c.wearHistory = [{ ty: c.ty, points: [{ lap: 0, wear: 0 }] }]; if (wetStart) { c.ty = S.wet > .62 ? 'W' : 'I'; c.plan = []; }
+    c.plan = pl.stops.slice().sort((a, b) => a.lap - b.lap); c.ty = pl.start; if (wetStart) { c.ty = S.wet > .62 ? 'W' : 'I'; c.plan = []; } c.wearHistory = [{ ty: c.ty, points: [{ lap: 0, wear: 0 }] }];
     c.used = [c.ty]; c.stints = [{ c: c.ty, from: 0, to: null }]; c.pitSel = c.plan[0] ? c.plan[0].c : 'M'; c.noise = (S.rng() - .5) * 1.6 - (c.a.cons - 80) * .01;
   });
   S.freeUntil = 16; if (wetStart) ev(S, 'Pista molhada na largada: pilotos largam de pneus de chuva.', 'warn');
