@@ -1280,7 +1280,6 @@ function consume(S, c, dp, dt, k) {
   if (isKers2012() && S.type === 'R') {
     c.kersCharge = clamp(c.kersCharge == null ? 10 : c.kersCharge,0,10);
     if (c.kersOn && c.kersCharge>0) { c.kersCharge=Math.max(0,c.kersCharge-dt); if(c.kersCharge<=0){c.kersOn=false;if(c.isP)ev(S,c.name+': KERS esgotado — bateria sem carga.','warn');} }
-    else if (!c.kersOn && kersBraking(S,c)) c.kersCharge=clamp(c.kersCharge+dt*.25,0,10);
   } else {
     c.ers = clamp(c.ers + (S.sc ? 20 : ERSM[c.em].ch) * dp, 0, 100);
     if (c.ers <= 0 && c.em >= 2) { c.em = 1; c.stance = ''; if (c.isP && S.type === 'R') ev(S, c.name + ': bateria esgotada — ERS voltou para Neutro.', 'warn'); }
@@ -1440,6 +1439,7 @@ function playerLap(S, c) {
 }
 function raceLap(S, c, cross) {
   const nl = Math.floor(c.dist + 1e-9); c.lap = nl; if (nl <= 0) { c.lapStart = 0; return; }
+  if (isKers2012()) { c.kersCharge = 10; c.kersOn = false; if(c.isP) ev(S,c.name+': volta completada — KERS restaurado (5 palitos).','good'); }
   const tm = cross - c.lapStart; c.lapStart = cross; c.last = tm; c.age++; if (Array.isArray(c.wearHistory) && c.wearHistory.length) { const wh=c.wearHistory[c.wearHistory.length-1]; wh.points.push({lap:nl,wear:clamp(c.wear,0,1)}); }
   if (!S.sc && !c.slow) { if (!c.best || tm < c.best) c.best = tm; if (nl > 1 && (!S.fl || tm < S.fl.t)) S.fl = { id: c.id, t: tm, lap: nl }; } c.slow = false;
   if (S.finishing || nl >= S.laps) {
