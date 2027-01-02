@@ -2217,9 +2217,10 @@ const SCR = {
     return title('Unidade de potência',`<span class="muted">${G.year} · especificação ${era}</span>`)+
       `<div class="card"><h3>Componentes mecânicos</h3><p class="muted small">Acompanhe a condição e o desgaste de cada componente. A lista muda conforme o regulamento da temporada.</p></div>`+
       roster.map(d=>{
+        const team=G.teams[d.team]||P(),engine=ENGINES[team.eng]||{name:'—'};
         const pu=G.powerUnits[d.id]||(G.powerUnits[d.id]=newPowerUnit(d.id,G.year));
         if(pu.era!==era){const fresh=newPowerUnit(d.id,G.year);pu.era=fresh.era;pu.parts=Object.assign({},fresh.parts,pu.parts||{});parts.forEach(p=>{if(!pu.parts[p.id])pu.parts[p.id]=fresh.parts[p.id];});}
-        return `<div class="card mt"><div class="row"><div><h3>${esc(d.name)}</h3><span class="muted small">${esc((G.teams[d.team]||{}).short||'Piloto')} · ${esc(ENGINES[(G.teams[d.team]||P()).eng].name||'Unidade de potência')}</span></div><span class="sp"></span><span class="tag">${parts.length} componentes</span></div><div class="grid g2 mt">${parts.map(p=>{
+        return `<div class="card mt"><div class="row"><div><h3>${esc(d.name)}</h3><span class="muted small">${esc(team.short||'Piloto')} · ${esc(engine.name||'Unidade de potência')}</span></div><span class="sp"></span><span class="tag">${parts.length} componentes</span></div><div class="grid g2 mt">${parts.map(p=>{
           const q=pu.parts[p.id]||(pu.parts[p.id]={wear:0,failures:0,condition:100}),condition=clamp(Number(q.condition??(100-(q.wear||0)*100)),0,100),st=status({condition});
           return `<div class="card" style="background:var(--bg2);padding:10px"><div class="row"><b>${esc(p.name)}</b><span class="sp"></span><b class="${st[0]}">${Math.round(condition)}%</b></div><div class="lbl"><span class="muted">Condição</span><span>${st[1]}</span></div>${bar(condition,condition>=70?'var(--ok)':condition>=40?'var(--wa)':'var(--bad)')}<div class="row small muted mt"><span>Desgaste: ${Math.round(clamp((q.wear||0)*100,0,100))}%</span><span>Falhas: ${q.failures||0}</span></div></div>`;
         }).join('')}</div></div>`;
