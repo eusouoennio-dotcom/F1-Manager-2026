@@ -776,7 +776,7 @@ function baseState(slot, diffId, custom) {
   FACS.forEach(f => g.fac[f.id] = { lvl: 1, up: null });
   return g;
 }
-function initStandings() { G.dst = {}; G.tst = {}; Object.values(G.teams).forEach(t => { G.tst[t.id] = { pts: 0, wins: 0, pods: 0 }; }); G.results = []; G.jr.F2 = { rd: 0, pts: {}, last: null }; G.jr.F3 = { rd: 0, pts: {}, last: null }; }
+function initStandings() { G.dst = {}; G.tst = {}; activeF1Teams().forEach(t => { G.tst[t.id] = { pts: 0, wins: 0, pods: 0 }; }); G.results = []; G.jr.F2 = { rd: 0, pts: {}, last: null }; G.jr.F3 = { rd: 0, pts: {}, last: null }; }
 function dstat(id) { return G.dst[id] || (G.dst[id] = { pts: 0, wins: 0, pods: 0, poles: 0, tid: (drv(id) || {}).team }); }
 function genStaffMember(role, rating) {
   rating = Math.round(clamp(rating, 40, 97));
@@ -1002,7 +1002,20 @@ function processDays(days) {
 /* ---------- fim de semana ---------- */
 function newWeekend() { G.wk = { stage: 0, setup: {}, tyre: {}, res: {}, grid: null, plan: {} }; }
 function lineupProblem() { const t = P(); if (t.drivers.length < 2) return 'A equipe precisa de dois pilotos titulares para ir à pista. Contrate ou promova um piloto.'; return null; }
-function entries() { const out = []; Object.values(G.teams).forEach(t => teamDrivers(t).slice(0, 2).forEach(d => out.push({ d, t }))); return out; }
+function activeF1Teams() {
+  const ids = [...new Set(TEAMS.map(t => t.id).filter(id => G.teams[id]))];
+  if (G.mode === 'myteam' && G.teams.my) ids.push('my');
+  return ids.map(id => G.teams[id]).filter(Boolean);
+}
+function entries() {
+  const out = [], seen = new Set();
+  activeF1Teams().forEach(t => teamDrivers(t).slice(0, 2).forEach(d => {
+    if (!seen.has(d.id) && d.role === 'race' && d.series === 'F1') {
+      seen.add(d.id); out.push({ d, t });
+    }
+  }));
+  return out;
+}
 function qElim(n) { return Math.max(0, Math.ceil((n - 10) / 2)); }
 
 function applyRace(cls, fl) {
@@ -1024,7 +1037,7 @@ function applyRace(cls, fl) {
   G.wk.stage = 5;
 }
 function driverTable() { return Object.keys(G.dst).map(id => Object.assign({ id }, G.dst[id])).filter(x => drv(x.id)).sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.pods - a.pods); }
-function teamTable() { return Object.keys(G.teams).map(id => Object.assign({ id }, G.tst[id] || { pts: 0, wins: 0, pods: 0 })).sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.pods - a.pods || carRating(G.teams[b.id]) - carRating(G.teams[a.id])); }
+function teamTable() { return activeF1Teams().map(t => Object.assign({ id: t.id }, G.tst[t.id] || { pts: 0, wins: 0, pods: 0 })).sort((a, b) => b.pts - a.pts || b.wins - a.wins || b.pods - a.pods || carRating(G.teams[b.id]) - carRating(G.teams[a.id])); }
 function constructorPos(id) { return teamTable().findIndex(t => t.id === id) + 1; }
 
 /* ---------- progressão ---------- */
