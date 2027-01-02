@@ -51,6 +51,17 @@ service cloud.firestore {
       allow update: if isVerifiedAdmin() || (hasPremium() && resource.data.ownerUid == request.auth.uid && request.resource.data.ownerUid == request.auth.uid && request.resource.data.status == 'pending');
       allow delete: if isVerifiedAdmin() || (hasPremium() && resource.data.ownerUid == request.auth.uid);
     }
+    // Cada usuário só pode gerenciar os próprios três espaços de carreira.
+    match /users/{uid}/careers/{slot} {
+      allow read: if signedIn() && request.auth.uid == uid && slot in ['1', '2', '3'];
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && slot in ['1', '2', '3']
+        && request.resource.data.keys().hasOnly(['data', 'deleted', 'updatedAt', 'deletedAt'])
+        && (request.resource.data.deleted == true
+          || (request.resource.data.data is map && request.resource.data.data.v == 1));
+      allow delete: if signedIn() && request.auth.uid == uid && slot in ['1', '2', '3'];
+    }
+
     match /circuitPublications/{circuitId} {
       allow read: if true;
       allow create, update, delete: if isVerifiedAdmin();
