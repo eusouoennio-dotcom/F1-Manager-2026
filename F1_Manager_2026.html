@@ -411,6 +411,33 @@ function syncPowerUnit(c){
   G.powerUnits=G.powerUnits||{};
   G.powerUnits[c.id]=JSON.parse(JSON.stringify(c.pu));
 }
+function puPartPrice(era,partId){
+  const base=era===2012?1.15:era===2014?2.1:era===2021?2.4:3.0;
+  const factor=partId==='ice'?2.4:partId==='tc'||partId==='mguh'?1.35:partId==='es'?1.2:partId==='gearbox'?1.1:.85;
+  return Math.round(base*factor*10)/10;
+}
+function puBuyPart(driverId,partId){
+  const d=drv(driverId),era=powerUnitEra(G.year),part=(POWER_UNIT_PARTS[era]||[]).find(p=>p.id===partId);
+  if(!d||!part)return toast('Componente inválido.','bad');
+  const pu=G.powerUnits[driverId]||(G.powerUnits[driverId]=newPowerUnit(driverId,G.year));
+  pu.stock=pu.stock||{};const cost=puPartPrice(era,partId);
+  if(!spend(cost,'manutencao',`Compra de componente: ${part.name} — ${d.name}`))return toast('Orçamento insuficiente para comprar este componente.','bad');
+  pu.stock[partId]=(pu.stock[partId]||0)+1;done(null,`${part.name} comprado e adicionado ao estoque.`);
+}
+function puInstallPart(driverId,partId){
+  const d=drv(driverId),era=powerUnitEra(G.year),part=(POWER_UNIT_PARTS[era]||[]).find(p=>p.id===partId);
+  if(!d||!part)return toast('Componente inválido.','bad');
+  const pu=G.powerUnits[driverId]||(G.powerUnits[driverId]=newPowerUnit(driverId,G.year));
+  pu.stock=pu.stock||{};pu.history=pu.history||{};
+  if(!(pu.stock[partId]>0))return toast('Não há componente novo disponível no estoque.','bad');
+  const old=pu.parts[partId]||{wear:0,failures:0,condition:100};
+  const condition=clamp(Number(old.condition??(100-(old.wear||0)*100)),0,100);
+  (pu.history[partId]||(pu.history[partId]=[])).push({condition,wear:Number(old.wear||0),failures:Number(old.failures||0),year:G.year,round:G.round,removedAt:Date.now()});
+  pu.parts[partId]={wear:0,failures:0,condition:100};pu.stock[partId]--;
+  pu.rates=pu.rates||{};delete pu.rates[partId];
+  if(pu.stock[partId]<=0)delete pu.stock[partId];
+  done(null,`${part.name} novo instalado em ${d.name}.`);
+}
 function engineFailureRisk(year,wear){
   // Probabilidade-base por componente e por corrida; desgaste eleva o risco gradualmente.
   // Valores calibrados para a frota sem um menu de troca de componentes entre GPs.
@@ -2213,18 +2240,22 @@ const SCR = {
     ensurePowerUnits();
     const era=powerUnitEra(G.year), parts=POWER_UNIT_PARTS[era];
     const roster=G.mode==='drivercareer'?[drv(G.playerDriverId)].filter(Boolean):teamDrivers(P());
-    const status=(q)=>q.condition>=70?['ok','Boa']:q.condition>=40?['warn','Atenção']:['bad','Crítica'];
+    const status=(q)=>q>=70?['ok','Boa']:q>=40?['warn','Atenção']:['bad','Crítica'];
+    const price=(id)=>puPartPrice(era,id);
     return title('Unidade de potência',`<span class="muted">${G.year} · especificação ${era}</span>`)+
-      `<div class="card"><h3>Componentes mecânicos</h3><p class="muted small">Acompanhe a condição e o desgaste de cada componente. A lista muda conforme o regulamento da temporada.</p></div>`+
+      `<div class="card"><h3>Gestão dos componentes mecânicos</h3><p class="muted small">Consulte o desgaste real acumulado, compre componentes novos e substitua as peças. Cada peça retirada fica guardada no histórico, sem apagar o desgaste anterior.</p><div class="small muted">Os custos são descontados do orçamento da equipe.</div></div>`+
       roster.map(d=>{
         const team=G.teams[d.team]||P(),engine=ENGINES[team.eng]||{name:'—'};
         const pu=G.powerUnits[d.id]||(G.powerUnits[d.id]=newPowerUnit(d.id,G.year));
-        if(pu.era!==era){const fresh=newPowerUnit(d.id,G.year);pu.era=fresh.era;pu.parts=Object.assign({},fresh.parts,pu.parts||{});parts.forEach(p=>{if(!pu.parts[p.id])pu.parts[p.id]=fresh.parts[p.id];});}
-        return `<div class="card mt"><div class="row"><div><h3>${esc(d.name)}</h3><span class="muted small">${esc(team.short||'Piloto')} · ${esc(engine.name||'Unidade de potência')}</span></div><span class="sp"></span><span class="tag">${parts.length} componentes</span></div><div class="grid g2 mt">${parts.map(p=>{
-          const q=pu.parts[p.id]||(pu.parts[p.id]={wear:0,failures:0,condition:100}),condition=clamp(Number(q.condition??(100-(q.wear||0)*100)),0,100),st=status({condition});
-          return `<div class="card" style="background:var(--bg2);padding:10px"><div class="row"><b>${esc(p.name)}</b><span class="sp"></span><b class="${st[0]}">${Math.round(condition)}%</b></div><div class="lbl"><span class="muted">Condição</span><span>${st[1]}</span></div>${bar(condition,condition>=70?'var(--ok)':condition>=40?'var(--wa)':'var(--bad)')}<div class="row small muted mt"><span>Desgaste: ${Math.round(clamp((q.wear||0)*100,0,100))}%</span><span>Falhas: ${q.failures||0}</span></div></div>`;
-        }).join('')}</div></div>`;
-      }).join('')+`<p class="note">Os dados exibidos vêm do estado salvo da carreira. Esta tela é de acompanhamento; não altera nem substitui componentes automaticamente.</p>`;
+        if(pu.era!==era){const fresh=newPowerUnit(d.id,G.year);pu.era=fresh.era;pu.parts=Object.assign({},fresh.parts,pu.parts||{});parts.forEach(p=>{if(!pu.parts[p.id])pu.parts[p.id]=fresh.parts[p.id];});pu.era=era;}
+        pu.stock=pu.stock||{};pu.history=pu.history||{};
+        return `<div class="card mt"><div class="row"><div><h3>${esc(d.name)}</h3><span class="muted small">${esc(team.short||'Piloto')} · ${esc(engine.name||'Unidade de potência')}</span></div><span class="sp"></span><span class="tag">${parts.length} componentes</span></div>
+        <div class="grid g2 mt">${parts.map(p=>{
+          const q=pu.parts[p.id]||(pu.parts[p.id]={wear:0,failures:0,condition:100}),condition=clamp(Number(q.condition??(100-(q.wear||0)*100)),0,100),st=status(condition),stock=Number(pu.stock[p.id]||0),cost=price(p.id);
+          return `<div class="card" style="background:var(--bg2);padding:10px"><div class="row"><b>${esc(p.name)}</b><span class="sp"></span><b class="${st[0]}">${Math.round(condition)}%</b></div><div class="lbl"><span class="muted">Condição</span><span>${st[1]}</span></div>${bar(condition,condition>=70?'var(--ok)':condition>=40?'var(--wa)':'var(--bad)')}<div class="row small muted mt"><span>Desgaste: ${Math.round(clamp((q.wear||0)*100,0,100))}%</span><span>Falhas: ${q.failures||0}</span></div><div class="row small mt"><span class="muted">Novas disponíveis: ${stock}</span><span class="sp"></span><b>${fm(cost)}</b></div><div class="grid g2 mt"><button class="btn" data-a="puBuy" data-driver="${esc(d.id)}" data-part="${esc(p.id)}" ${canAfford(cost)?'':'disabled'}>Comprar novo</button><button class="btn pri" data-a="puInstall" data-driver="${esc(d.id)}" data-part="${esc(p.id)}" ${stock>0?'':'disabled'}>Instalar novo</button></div></div>`;
+        }).join('')}</div>
+        <div class="card mt" style="background:var(--bg2)"><h3>Histórico de componentes</h3>${parts.map(p=>{const h=pu.history[p.id]||[];return `<div class="row small mt"><span>${esc(p.name)}</span><span class="sp"></span><span class="muted">${h.length? h.slice(-3).reverse().map(x=>`Retirado com ${Math.round(x.condition)}% de condição`).join(' · '):'Nenhuma troca registrada'}</span></div>`;}).join('')}</div></div>`;
+      }).join('')+`<p class="note">Comprar não instala automaticamente. Use “Instalar novo” para substituir a peça atual. O componente retirado permanece registrado no histórico.</p>`;
   },
   car() {
     const t = P(), cp = carParts(t), E = ENGINES[t.eng], ci = CIRCUITS[G.round], rk = Object.values(G.teams).map(x => ({ x, r: carRating(x, ci) })).sort((a, b) => b.r - a.r), kind = U.tab.pk || 'part', part = U.tab.pp || 'fw', rush = !!U.tab.pr, inf = projInfo(kind, part, rush), nd = G.projects.filter(p => p.stage === 'design').length, nf = G.projects.filter(p => p.stage === 'fab').length;
@@ -2483,6 +2514,8 @@ function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); const 
 
 /* ===================== AÇÕES ===================== */
 const A = {
+  puBuy(d){puBuyPart(d.driver,d.part);},
+  puInstall(d){puInstallPart(d.driver,d.part);},
   trackEditor(){if(!f1IsAdmin()){toast('Editor exclusivo do administrador.','bad');U.scr='menu';render();return;}U.scr='trackEditor';trackEditorLoad();render();},
   trackReverse(){TRACK_EDITOR.reverse=!TRACK_EDITOR.reverse;render();setTimeout(trackEditorPreview,0);},
   trackPreview(){trackEditorPreview();},
