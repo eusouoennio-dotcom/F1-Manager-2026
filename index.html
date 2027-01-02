@@ -1183,7 +1183,7 @@ const TY = {
   S: { n: 'Macio', col: '#ff3b3b', off: 0, life: 17, deg: 1.22 }, M: { n: 'Médio', col: '#ffd23b', off: .4, life: 28, deg: 1 }, H: { n: 'Duro', col: '#f2f2f2', off: .8, life: 40, deg: .88 },
   I: { n: 'Intermediário', col: '#3bd16f', off: 0, life: 30, deg: 1 }, W: { n: 'Chuva extrema', col: '#3b8bff', off: 0, life: 36, deg: 1 }
 };
-const PACE = [{ n: 'Poupar pneus', dt: .38, w: .72, f: .97 }, { n: 'Manter ritmo', dt: 0, w: 1, f: 1 }, { n: 'Aumentar ritmo', dt: -.28, w: 1.32, f: 1.02 }];
+const PACE = [{ n: 'Conservar', dt: .46, w: .66, f: .92 }, { n: 'Leve', dt: .22, w: .82, f: .96 }, { n: 'Padrão', dt: 0, w: 1, f: 1 }, { n: 'Agressivo', dt: -.17, w: 1.22, f: 1.045 }, { n: 'Atacar', dt: -.31, w: 1.48, f: 1.09 }];
 const FUELM = [{ n: 'Economia', dt: .26, c: .93 }, { n: 'Equilibrado', dt: 0, c: 1 }, { n: 'Agressivo', dt: -.2, c: 1.07 }];
 const ERSM = [{ n: 'Recarregar', dt: .30, ch: 24 }, { n: 'Neutro', dt: 0, ch: 0 }, { n: 'Ultrapassagem', dt: -.36, ch: -28 }, { n: 'Defesa', dt: -.12, ch: -17 }];
 const isSlick = c => c === 'S' || c === 'M' || c === 'H';
@@ -1299,7 +1299,7 @@ function pickDry(S, c, left) {
 /* ---------- criação ---------- */
 function mkCar(S, d, t, slot, i) {
   const E = ENGINES[t.eng], isP = G.mode === 'drivercareer' ? d.id === G.playerDriverId : t.id === G.teamId, ops = teamOps(t), a = {}; for (const k in d.a) a[k] = d.a[k];
-  return { id: d.id, name: lastName(d.name), full: d.name, short: shortName(d.name), tid: t.id, col: t.col, isP, slot, a, carR: carRating(t, S.ci), rel: (t.car.rel + E.rel) / 2, cons: E.cons, crew: ops.crew, strat: ops.strat, setup: isP ? (G.wk.setup[d.id] || 0) : ops.setupAI, tdata: isP ? (G.wk.tyre[d.id] || 0) : ops.setupAI * .9, dist: 0, lap: 0, st: 'garage', ph: '', ty: 'M', wear: 0, tt: 80, age: 0, fuel: 0, fm: 1, ers: 80, em: 1, pace: 1, stance: '', noise: 0, pend: 0, last: 0, best: 0, lapStart: 0, stops: 0, plan: [], used: [], stints: [], auto: !isP, held: false, pitT: 0, nextOut: 0, readyAt: 0, runLeft: 0, lapsDone: 0, pen: 0, pos: i + 1, grid: i + 1, why: '', prog: 'bal', selTy: 'S', selLaps: 3, pitSel: 'M', pitReq: false, passes: 0, ord: i, elim: 0, q: [0, 0, 0], finT: 0, lastPit: 0 };
+  return { id: d.id, name: lastName(d.name), full: d.name, short: shortName(d.name), tid: t.id, col: t.col, isP, slot, a, carR: carRating(t, S.ci), rel: (t.car.rel + E.rel) / 2, cons: E.cons, crew: ops.crew, strat: ops.strat, setup: isP ? (G.wk.setup[d.id] || 0) : ops.setupAI, tdata: isP ? (G.wk.tyre[d.id] || 0) : ops.setupAI * .9, dist: 0, lap: 0, st: 'garage', ph: '', ty: 'M', wear: 0, tt: 80, age: 0, fuel: 0, fm: 1, ers: 80, em: 1, pace: 2, stance: '', noise: 0, pend: 0, last: 0, best: 0, lapStart: 0, stops: 0, plan: [], used: [], stints: [], auto: !isP, held: false, pitT: 0, nextOut: 0, readyAt: 0, runLeft: 0, lapsDone: 0, pen: 0, pos: i + 1, grid: i + 1, why: '', prog: 'bal', selTy: 'S', selLaps: 3, pitSel: 'M', pitReq: false, passes: 0, ord: i, elim: 0, q: [0, 0, 0], finT: 0, lastPit: 0 };
 }
 function createSession(id) {
   const ci = CIRCUITS[G.round], type = id[0], idx = STAGES.findIndex(s => s.id === id);
@@ -1320,7 +1320,7 @@ function initRace(S) {
   S.order.forEach((c, i) => {
     c.pos = c.grid = i + 1; c.dist = -(i + 1) * .0016; c.lap = -1; c.st = 'run'; c.auto = !c.isP; c.fuel = S.laps * S.fuelLap * c.cons + 1.2; c.fuel0 = c.fuel;
     const pl = c.isP && G.wk.plan[c.id] ? { start: G.wk.plan[c.id].start, stops: G.wk.plan[c.id].stops.map(s => ({ lap: s.lap, c: s.c })) } : suggestPlan(ci, c.a.tyre, c.strat, S.rng);
-    c.plan = pl.stops.slice().sort((a, b) => a.lap - b.lap); c.ty = pl.start; if (wetStart) { c.ty = S.wet > .62 ? 'W' : 'I'; c.plan = []; }
+    c.plan = pl.stops.slice().sort((a, b) => a.lap - b.lap); c.ty = pl.start; c.wearHistory = [{ ty: c.ty, points: [{ lap: 0, wear: 0 }] }]; if (wetStart) { c.ty = S.wet > .62 ? 'W' : 'I'; c.plan = []; }
     c.used = [c.ty]; c.stints = [{ c: c.ty, from: 0, to: null }]; c.pitSel = c.plan[0] ? c.plan[0].c : 'M'; c.noise = (S.rng() - .5) * 1.6 - (c.a.cons - 80) * .01;
   });
   S.freeUntil = 16; if (wetStart) ev(S, 'Pista molhada na largada: pilotos largam de pneus de chuva.', 'warn');
@@ -1330,7 +1330,7 @@ function initRace(S) {
 function release(S, c, comp, laps) {
   if (c.st !== 'garage' || S.over) return false;
   if (S.type === 'Q' || c.ty !== comp || c.wear > .45) { c.wear = 0; c.age = 0; }
-  c.ty = comp; c.st = 'run'; c.ph = 'out'; c.dist = 0; c.fuel = S.type === 'Q' ? 5 + laps * 1.6 : 28; c.ers = 100; c.em = 0; c.pace = 1; c.fm = 1; c.runLeft = Math.max(1, laps); c.tt = 82; c.pend = 0; c.callIn = false; c.noise = 0; return true;
+  c.ty = comp; c.st = 'run'; c.ph = 'out'; c.dist = 0; c.fuel = S.type === 'Q' ? 5 + laps * 1.6 : 28; c.ers = 100; c.em = 0; c.pace = 2; c.fm = 1; c.runLeft = Math.max(1, laps); c.tt = 82; c.pend = 0; c.callIn = false; c.noise = 0; return true;
 }
 function wetChoice(S) { return S.wet > .7 ? 'W' : S.wet > .2 ? 'I' : null; }
 function aiGarage(S, c) {
@@ -1346,7 +1346,7 @@ function aiGarage(S, c) {
   }
 }
 function timedLap(S, c, cross) {
-  if (c.ph === 'out') { if (S.over) { c.ph = 'in'; return; } c.ph = 'fly'; c.lapStart = cross; newNoise(S, c); c.pace = S.type === 'Q' ? 2 : (c.prog === 'race' ? 1 : 2); c.em = S.type === 'Q' ? 2 : 1; if (S.rng() < .02 + (100 - c.a.cons) * .002 + S.wet * .05) c.pend = .8 + S.rng() * 1.5; }
+  if (c.ph === 'out') { if (S.over) { c.ph = 'in'; return; } c.ph = 'fly'; c.lapStart = cross; newNoise(S, c); c.pace = S.type === 'Q' ? 4 : (c.prog === 'race' ? 2 : 4); c.em = S.type === 'Q' ? 2 : 1; if (S.rng() < .02 + (100 - c.a.cons) * .002 + S.wet * .05) c.pend = .8 + S.rng() * 1.5; }
   else if (c.ph === 'fly') {
     const tm = cross - c.lapStart; c.last = tm; c.lapsDone++; if (!c.best || tm < c.best) c.best = tm; if (!S.fl || tm < S.fl.t) S.fl = { id: c.id, t: tm };
     if (S.type === 'P') { const simF = c.isP ? 1 + .07 * G.fac.sim.lvl : 1, engF = c.isP ? staffR(c.slot === 1 ? 'eng2' : 'eng1') / 75 : 1, ps = c.prog === 'setup' ? 1.5 : c.prog === 'race' ? .7 : 1, pt = c.prog === 'race' ? 1.6 : c.prog === 'setup' ? .6 : 1; c.setup += (1 - c.setup) * .04 * simF * engF * ps * (c.a.dev / 85); c.tdata += (1 - c.tdata) * .04 * pt; }
@@ -1395,7 +1395,7 @@ function doPit(S, c) {
   if (S.rng() < .03 + (100 - c.crew) * .0012) { sv += 2 + S.rng() * 4; if (c.isP) ev(S, 'Problema na parada de ' + c.name + '!', 'bad'); }
   if (S.cars.some(x => x !== c && x.tid === c.tid && x.st === 'pit' && x.pitT > S.ci.pit * .45)) sv += 2.5;
   c.st = 'pit'; c.dist = c.lap; c.pitT = S.ci.pit + sv; c.lastPit = sv; c.stops++; c.stints[c.stints.length - 1].to = c.lap; c.stints.push({ c: comp, from: c.lap, to: null });
-  c.ty = comp; c.wear = 0; c.age = 0; c.tt = 78; c.held = false; if (!c.used.includes(comp)) c.used.push(comp);
+  c.ty = comp; c.wear = 0; c.age = 0; c.tt = 78; if (!Array.isArray(c.wearHistory)) c.wearHistory=[]; c.wearHistory.push({ty:comp,points:[{lap:c.lap,wear:0}]}); c.held = false; if (!c.used.includes(comp)) c.used.push(comp);
   if (c.isP) ev(S, c.name + ' entra nos boxes (volta ' + c.lap + ') — ' + TY[comp].n.toLowerCase() + '.', 'info');
 }
 function aiLap(S, c) {
@@ -1415,7 +1415,7 @@ function aiLap(S, c) {
   }
   const ga = gapA(S, c), gb = gapB(S, c);
   c.em = c.ers < 18 ? 0 : (ga < 1 && c.ers > 30) ? 2 : (gb < .8 && c.ers > 30) ? 3 : c.ers < 55 ? 0 : 1;
-  c.pace = (ga < 1.5 && c.wear < .55) ? 2 : (c.wear > .7 && left > 4) ? 0 : 1;
+  c.pace = (ga < 1.5 && c.wear < .55) ? 3 : (c.wear > .7 && left > 4) ? 1 : 2;
   const need = left * S.fuelLap * c.cons; c.fm = c.fuel < need * 1.005 ? 0 : c.fuel > need * 1.075 ? 2 : 1;
 }
 function playerLap(S, c) {
@@ -1428,7 +1428,7 @@ function playerLap(S, c) {
 }
 function raceLap(S, c, cross) {
   const nl = Math.floor(c.dist + 1e-9); c.lap = nl; if (nl <= 0) { c.lapStart = 0; return; }
-  const tm = cross - c.lapStart; c.lapStart = cross; c.last = tm; c.age++;
+  const tm = cross - c.lapStart; c.lapStart = cross; c.last = tm; c.age++; if (Array.isArray(c.wearHistory) && c.wearHistory.length) { const wh=c.wearHistory[c.wearHistory.length-1]; wh.points.push({lap:nl,wear:clamp(c.wear,0,1)}); }
   if (!S.sc && !c.slow) { if (!c.best || tm < c.best) c.best = tm; if (nl > 1 && (!S.fl || tm < S.fl.t)) S.fl = { id: c.id, t: tm, lap: nl }; } c.slow = false;
   if (S.finishing || nl >= S.laps) {
     if (!S.finishing) { S.finishing = true; S.finT = cross; ev(S, 'Bandeira quadriculada! ' + c.full + ' vence o ' + S.ci.gp + '.', 'flag'); }
@@ -1439,7 +1439,7 @@ function raceLap(S, c, cross) {
   if (S.sc && c === S.order[0] && nl >= S.scEnd) { S.sc = 0; ev(S, 'Safety car recolhe — bandeira verde.', 'flag'); }
   newNoise(S, c); const a = c.a;
   if (S.rng() < .004 + (100 - a.cons) * .0008 + S.wet * .02) { c.pend += 1 + S.rng() * 3; c.slow = true; if (c.isP) ev(S, c.name + ' comete um erro e perde tempo.', 'warn'); }
-  if (S.rng() < .0002 + (100 - a.cons) * .00003 + S.wet * .0014 + (c.pace === 2 ? .00015 : 0)) { retire(S, c, 'Acidente'); return; }
+  if (S.rng() < .0002 + (100 - a.cons) * .00003 + S.wet * .0014 + (c.pace >= 3 ? .00015 : 0)) { retire(S, c, 'Acidente'); return; }
   if (S.rng() < (100 - c.rel) * .000045) { retire(S, c, ['Unidade de potência', 'Câmbio', 'Hidráulica', 'Freios', 'Superaquecimento'][Math.floor(S.rng() * 5)]); return; }
   if (c.wear > 1.02 && S.rng() < .12) { c.pend += 10; c.slow = true; ev(S, c.name + ' tem um furo de pneu!', c.isP ? 'bad' : 'warn'); c.pitReq = true; if (c.auto) c.pitNow = wetChoice(S) || pickDry(S, c, S.laps - nl); }
   if (c.auto) { if (!c.pitNow) aiLap(S, c); } else playerLap(S, c);
@@ -2196,10 +2196,10 @@ function cardHtml(S, c, i) {
   const head = `<div class="h"><span class="pos" id="${k}pos"></span><b>${esc(c.full)}</b><span class="st" id="${k}st"></span></div>`;
   if (S.type === 'R') return `<div class="dcard" style="--c:${c.col}" id="${k}">${head}
     <div class="kvs"><div>À frente<b id="${k}ga"></b></div><div>Atrás<b id="${k}gb"></b></div><div>Última<b id="${k}last"></b></div><div>Melhor<b id="${k}best"></b></div></div>
-    <div class="meters">${mt('wear', 'Pneus')}${mt('tt', 'Temp.')}${mt('fuel', 'Combust.')}${mt('ers', 'ERS')}</div>
-    <div class="lbl"><span>Ritmo</span></div>${segBtns(i, 'pace', ['Poupar pneus', 'Manter ritmo', 'Aumentar ritmo'])}
+    <div class="meters">${mt('wear', 'Pneus')}${mt('tt', 'Temp.')}${mt('fuel', 'Combust.')}${mt('ers', G.year === 2012 ? 'KERS' : 'ERS')}</div>
+    <div class="lbl"><span>Ritmo</span></div>${segBtns(i, 'pace', ['Conservar', 'Leve', 'Padrão', 'Agressivo', 'Atacar'])}
     <div class="lbl"><span>Combustível</span><span id="${k}fd"></span></div>${segBtns(i, 'fm', ['Economia', 'Equilibrado', 'Agressivo'])}
-    <div class="lbl"><span>ERS</span></div>${segBtns(i, 'em', ['Recarregar', 'Neutro', 'Ultrapass.', 'Defesa'])}
+    <div class="lbl"><span>${G.year === 2012 ? 'KERS' : 'ERS'}</span></div>${segBtns(i, 'em', ['Recarregar', 'Neutro', 'Ultrapass.', 'Defesa'])}
     <div class="lbl"><span>Comandos</span></div><div class="seg"><button data-a="cmd" data-k="${i}" data-f="atk" class="red">Ultrapassar</button><button data-a="cmd" data-k="${i}" data-f="def" class="red">Defender posição</button><button data-a="cmd" data-k="${i}" data-f="traf">Consultar tráfego</button></div>
     <div class="lbl"><span>Boxes — composto</span><span id="${k}plan"></span></div>${tys}
     <div class="seg mt4"><button data-a="cmd" data-k="${i}" data-f="box" class="red" style="flex:1.6">Entrar nos boxes</button><button data-a="cmd" data-k="${i}" data-f="planM">Parada −1</button><button data-a="cmd" data-k="${i}" data-f="planP">Parada +1</button><button data-a="cmd" data-k="${i}" data-f="planX">Cancelar</button></div>
@@ -2236,6 +2236,12 @@ function drawMap() {
 const setT = (id, t) => { const e = document.getElementById(id); if (e && e.textContent !== t) e.textContent = t; };
 const setW = (id, w, col) => { const e = document.getElementById(id); if (e) { e.style.width = clamp(w, 0, 100).toFixed(0) + '%'; if (col) e.style.background = col; } };
 const gp = g => g >= 90 ? '—' : g.toFixed(1) + 's';
+function tyreWearGraph(S,c) {
+  const hist=Array.isArray(c.wearHistory)?c.wearHistory:[], currentLap=Math.max(0,c.dist), maxLap=Math.max(1,S.laps);
+  const segments=hist.map((st,idx)=>{const pts=(st.points||[]).slice();if(idx===hist.length-1&&c.st==='run')pts.push({lap:currentLap,wear:clamp(c.wear,0,1)});if(!pts.length)return '';const d=pts.map((p,j)=>((j?'L':'M')+(36+(clamp(p.lap,0,maxLap)/maxLap)*320).toFixed(1)+' '+(116-clamp(p.wear,0,1)*92).toFixed(1))).join(' ');return '<path d="'+d+'" fill="none" stroke="'+TY[st.ty].col+'" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>';}).join('');
+  const pred=clamp(c.wear+wearRate(S,c),0,1)*100,usage=clamp(c.wear,0,1)*100;
+  return '<div class="card" style="margin:8px 0;padding:10px"><div class="row"><b>'+esc(c.full)+'</b><span class="sp"></span><span class="tag">'+TY[c.ty].n+'</span></div><svg viewBox="0 0 370 140" role="img" aria-label="Gráfico de desgaste dos pneus em tempo real" style="width:100%;height:auto;display:block;margin-top:8px"><path d="M36 24V116H356" stroke="#64748b" stroke-width="1" fill="none"/>'+[0,25,50,75,100].map(v=>'<path d="M36 '+(116-v*.92)+'H356" stroke="#526078" stroke-opacity=".35" stroke-dasharray="3 4"/><text x="30" y="'+(119-v*.92)+'" text-anchor="end" fill="#9aa9bd" font-size="8">'+v+'</text>').join('')+segments+'<text x="36" y="132" fill="#9aa9bd" font-size="8">Largada</text><text x="356" y="132" text-anchor="end" fill="#9aa9bd" font-size="8">Volta '+S.laps+'</text></svg><div class="grid g3"><div><span class="small muted">Desgaste atual</span><b>'+Math.round(usage)+'%</b></div><div><span class="small muted">Temperatura</span><b>'+Math.round(c.tt)+' °C</b></div><div><span class="small muted">Projeção próxima volta</span><b>'+Math.round(pred)+'%</b></div></div><p class="small muted">Composto '+TY[c.ty].n+' · '+c.age+' volta(s) neste jogo · gráfico atualizado conforme o carro percorre a pista.</p></div>';
+}
 function updateHud() {
   if (!RUN || !$('.ses')) return; const S = RUN.S, R = S.type === 'R', ci = S.ci;
   setT('clk', R ? 'Volta ' + Math.min(S.laps, S.lead + 1) + '/' + S.laps : (S.type === 'Q' ? 'Q' + S.seg + ' · ' : '') + clk(S.dur - S.t));
@@ -2288,7 +2294,7 @@ function updateHud() {
   document.querySelectorAll('#btabs button').forEach(b => b.classList.toggle('on', b.dataset.v === RUN.btab));
   const bt = $('#btm'), tab = RUN.btab; let bh = '';
   if (tab === 'ev') bh = `<div class="evl">${S.ev.slice(0, 40).map(e => `<div><span class="t">${R ? 'V' + Math.min(S.laps, e.lap + 1) : (S.type === 'Q' ? 'Q' + e.seg + ' ' : '') + clk(e.t)}</span><span class="${e.kind}">${esc(e.txt)}</span></div>`).join('')}</div>`;
-  else if (tab === 'ty') { const b = raceBoard(S); bh = `<div class="tmap">${b.map(c => `<span class="${c.isP ? 'acc' : ''}"><b>${c.short}</b></span><div class="stints">${c.stints.map(s => { const to = s.to == null ? Math.max(0, c.lap) + (c.dist - Math.floor(c.dist)) : s.to; return `<i style="width:${Math.max(0, to - s.from) / S.laps * 100}%;background:${TY[s.c].col}" title="${TY[s.c].n}"></i>`; }).join('')}</div>`).join('')}</div><p class="small muted">Cada barra representa os stints do piloto ao longo das ${S.laps} voltas. ${['S', 'M', 'H', 'I', 'W'].map(k => `<span style="color:${TY[k].col}">■</span> ${TY[k].n}`).join(' · ')}</p>`; }
+  else if (tab === 'ty') { const b = raceBoard(S); bh = '<div>'+RUN.mine.map(c=>tyreWearGraph(S,c)).join('')+'</div><p class="small muted">O gráfico acompanha o desgaste calculado pela simulação. Cada cor representa o composto utilizado em cada stint. '+['S','M','H','I','W'].map(k=>'<span style="color:'+TY[k].col+'">■</span> '+TY[k].n).join(' · ')+'</p><div class="tmap">'+b.map(c=>'<span><b>'+c.short+'</b></span><div class="stints">'+c.stints.map(s=>'<i style="width:'+Math.max(0,(s.to==null?Math.max(0,c.lap)+(c.dist-Math.floor(c.dist)):s.to)-s.from)/S.laps*100+'%;background:'+TY[s.c].col+'" title="'+TY[s.c].n+'"></i>').join('')+'</div>').join('')+'</div>'; }
   else if (tab === 'nx') bh = `<div class="grid g2">${RUN.mine.map(c => { if (c.st !== 'run' && c.st !== 'pit') return `<div><b>${esc(c.name)}</b><p class="muted">Fora da corrida.</p></div>`; const nl = nextLaps(S, c, 6), rj = pitRejoin(S, c); return `<div><b>${esc(c.name)}</b> <span class="small muted">projeção com os modos atuais</span><table>${nl.filter(x => x.lap <= S.laps).map(x => `<tr><td>Volta ${x.lap}</td><td class="num">${ft(x.t)}</td><td class="num ${x.wear > .8 ? 'bad' : x.wear > .6 ? 'warn' : ''}">${Math.round(x.wear * 100)}% uso${c.plan[0] && c.plan[0].lap === x.lap - 1 ? ' · <b>BOX</b>' : ''}</td></tr>`).join('')}</table><div class="small">Se parar agora: volta em <b>P${rj.pos}</b>${rj.ahead ? ', ' + rj.ahead.gap.toFixed(1) + 's atrás de ' + esc(rj.ahead.name) : ''}${rj.behind ? ', ' + rj.behind.gap.toFixed(1) + 's à frente de ' + esc(rj.behind.name) : ''}.</div></div>`; }).join('')}</div><p class="small muted">Clima: ${forecastTxt(S)}.</p>`;
   else bh = `<div class="grid g2"><div><b>${esc(ci.name)}</b><div class="muted small">${esc(ci.city)}, ${esc(ci.country)}</div><p class="small">${esc(ci.ch)}</p></div><table><tr><td class="muted">Extensão</td><td>${ci.km.toFixed(3).replace('.', ',')} km</td><td class="muted">Voltas</td><td>${ci.laps}</td></tr><tr><td class="muted">Recorde em corrida</td><td colspan="3">${ci.rec ? esc(ci.rec) : 'não verificado'}</td></tr><tr><td class="muted">Zonas de ultrapassagem</td><td>${S.zones.length}</td><td class="muted">Perda no box</td><td>~${ci.pit}s</td></tr><tr><td class="muted">Desgaste</td><td>${ci.wear > 1.12 ? 'Alto' : ci.wear < .9 ? 'Baixo' : 'Médio'}</td><td class="muted">Peso</td><td>aero ${Math.round(ci.w[0] * 100)}% · pot. ${Math.round(ci.w[2] * 100)}%</td></tr></table></div>`;
   if (bt.dataset.h !== bh) { bt.dataset.h = bh; bt.innerHTML = bh; }
@@ -2408,8 +2414,8 @@ const A = {
     else {
       if (S.type === 'R') {
         if (f === 'pace') { c.pace = +v; c.stance = ''; } else if (f === 'fm') c.fm = +v; else if (f === 'em') { c.em = +v; c.stance = ''; }
-        else if (f === 'atk') { if (c.stance === 'atk') { c.stance = ''; c.em = 1; c.pace = 1; } else { c.stance = 'atk'; c.pace = 2; c.em = c.ers > 5 ? 2 : 1; info('Atacando: ritmo forte e ERS em ultrapassagem. Atenção ao desgaste e à bateria.'); } }
-        else if (f === 'def') { if (c.stance === 'def') { c.stance = ''; c.em = 1; } else { c.stance = 'def'; c.pace = 1; c.em = c.ers > 5 ? 3 : 1; info('Defendendo: ERS em modo defesa.'); } }
+        else if (f === 'atk') { if (c.stance === 'atk') { c.stance = ''; c.em = 1; c.pace = 1; } else { c.stance = 'atk'; c.pace = 4; c.em = c.ers > 5 ? 2 : 1; info('Atacando: ritmo forte e ERS em ultrapassagem. Atenção ao desgaste e à bateria.'); } }
+        else if (f === 'def') { if (c.stance === 'def') { c.stance = ''; c.em = 1; } else { c.stance = 'def'; c.pace = 2; c.em = c.ers > 5 ? 3 : 1; info('Defendendo: ERS em modo defesa.'); } }
         else if (f === 'pitSel') { c.pitSel = v; if (c.plan[0]) c.plan[0].c = v; }
         else if (f === 'box') { c.pitReq = !c.pitReq; info(c.pitReq ? 'Parada confirmada para o fim desta volta: ' + TY[c.pitSel].n + '.' : 'Parada cancelada.'); }
         else if (f === 'planM' || f === 'planP') { const mn = Math.max(1, Math.max(0, c.lap) + 1); if (!c.plan[0]) c.plan.unshift({ lap: clamp(mn + 2, mn, S.laps - 1), c: c.pitSel }); else c.plan[0].lap = clamp(c.plan[0].lap + (f === 'planP' ? 1 : -1), mn, S.laps - 1); }
