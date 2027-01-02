@@ -387,6 +387,32 @@ const ENGINES = { cosworth:{name:'Cosworth',cost:5,power:78,rel:76,cons:1.06,mai
   honda: { name: 'Honda', cost: 4, power: 82, rel: 78, cons: 1.04, maint: 0.15 }
 };
 
+const POWER_UNIT_PARTS = {
+  2012: [{id:'ice',name:'Motor V6'},{id:'kers',name:'KERS'},{id:'gearbox',name:'Transmissão'}],
+  2014: [{id:'ice',name:'Motor de combustão (ICE)'},{id:'tc',name:'Turbocompressor (TC)'},{id:'mguh',name:'MGU-H'},{id:'mguk',name:'MGU-K'},{id:'es',name:'Bateria (ES)'},{id:'ce',name:'Eletrônica de controle (CE)'},{id:'ex',name:'Escapamento (EX)'}],
+  2021: [{id:'ice',name:'Motor de combustão (ICE)'},{id:'tc',name:'Turbocompressor (TC)'},{id:'mguh',name:'MGU-H'},{id:'mguk',name:'MGU-K'},{id:'es',name:'Bateria (ES)'},{id:'ce',name:'Eletrônica de controle (CE)'},{id:'ex',name:'Escapamento (EX)'}],
+  2026: [{id:'ice',name:'Motor de combustão (ICE)'},{id:'tc',name:'Turbocompressor (TC)'},{id:'mguh',name:'MGU-H'},{id:'mguk',name:'MGU-K'},{id:'es',name:'Bateria (ES)'},{id:'ce',name:'Eletrônica de controle (CE)'},{id:'ex',name:'Escapamento (EX)'}]
+};
+function powerUnitEra(year){return year<=2012?2012:year<=2014?2014:year<=2021?2021:2026;}
+function powerUnitWearRange(year){return year<=2012?[.05,.09]:year<=2014?[.19,.23]:year<=2021?[.06,.13]:[.10,.19];}
+function newPowerUnit(driverId,year){
+  const era=powerUnitEra(year),parts={};
+  POWER_UNIT_PARTS[era].forEach(p=>parts[p.id]={wear:0,failures:0,condition:100});
+  return {era,parts,rates:{},lastRace:-1};
+}
+function ensurePowerUnits(){
+  if(!G.powerUnits||typeof G.powerUnits!=='object')G.powerUnits={};
+  Object.keys(G.drivers||{}).forEach(id=>{const d=G.drivers[id];if(d&&d.series==='F1'&&!G.powerUnits[id])G.powerUnits[id]=newPowerUnit(id,G.year);});
+}
+function syncPowerUnit(c){
+  if(!c.pu||!c.id)return;
+  G.powerUnits=G.powerUnits||{};
+  G.powerUnits[c.id]=JSON.parse(JSON.stringify(c.pu));
+}
+function engineFailureRisk(year,wear){
+  const base=year<=2012?.055:year<=2014?.045:year<=2021?.010:.018;
+  return base*(wear>=.45?2.6:wear>=.30?1.45:1);
+}
 const TEAMS = [
   { id: 'mcl', name: 'McLaren Mastercard F1 Team', short: 'McLaren', country: 'Reino Unido', col: '#ff8000', eng: 'mercedes', boss: 'Andrea Stella', car: 88, bud: 250, d: ['nor', 'pia'] },
   { id: 'mer', name: 'Mercedes-AMG Petronas F1 Team', short: 'Mercedes', country: 'Alemanha', col: '#27f4d2', eng: 'mercedes', boss: 'Toto Wolff', car: 90, bud: 260, d: ['rus', 'ant'] },
@@ -810,7 +836,7 @@ function raceIncome() { return G.sponsors.reduce((s, x) => s + x.fixed, 0); }
 /* ---------- criação de estado ---------- */
 function mkDriver(o) { return Object.assign({ team: null, role: null, series: 'FA', jteam: '', real: true, scouted: false, salary: 0, until: 0, debut: 0 }, o); }
 function baseState(slot, diffId, custom) {
-  const g = { v: VERSION, slot, year: (U.nc && U.nc.year) || YEAR0, calendarEra: ((U.nc && U.nc.year) || YEAR0), transferHistory: [], round: 0, seed: (Date.now() ^ (Math.random() * 1e9)) | 0, rc: 0, diff: Object.assign({ id: diffId }, diffId === 'custom' ? custom : DIFFS[diffId]), money: 0, setup: 0, teams: {}, drivers: {}, staff: [], staffMkt: [], fac: {}, projects: [], pid: 1, sponsors: [], offers: [], ledger: [], fin: {}, finHist: [], dst: {}, tst: {}, results: [], jr: { F2: { rd: 0, pts: {}, last: null }, F3: { rd: 0, pts: {}, last: null } }, history: [], regulation:{ nextYear:((U.nc && U.nc.year)||YEAR0)+4, current:{id:'base',name:'Regulamento de referência',desc:'Conjunto técnico inicial da carreira.',weights:GEN_W.slice(),powerFactor:1},history:[],lastChange:null }, board: { conf: 60, target: 6 }, wk: null, inbox: [], carLog: [], nego: {} };
+  const g = { v: VERSION, slot, year: (U.nc && U.nc.year) || YEAR0, powerUnits: {}, calendarEra: ((U.nc && U.nc.year) || YEAR0), transferHistory: [], round: 0, seed: (Date.now() ^ (Math.random() * 1e9)) | 0, rc: 0, diff: Object.assign({ id: diffId }, diffId === 'custom' ? custom : DIFFS[diffId]), money: 0, setup: 0, teams: {}, drivers: {}, staff: [], staffMkt: [], fac: {}, projects: [], pid: 1, sponsors: [], offers: [], ledger: [], fin: {}, finHist: [], dst: {}, tst: {}, results: [], jr: { F2: { rd: 0, pts: {}, last: null }, F3: { rd: 0, pts: {}, last: null } }, history: [], regulation:{ nextYear:((U.nc && U.nc.year)||YEAR0)+4, current:{id:'base',name:'Regulamento de referência',desc:'Conjunto técnico inicial da carreira.',weights:GEN_W.slice(),powerFactor:1},history:[],lastChange:null }, board: { conf: 60, target: 6 }, wk: null, inbox: [], carLog: [], nego: {} };
   TEAMS.forEach(t => {
     const off = i => Math.round((hash01(strHash(t.id), i) - .5) * 4);
     g.teams[t.id] = { id: t.id, name: t.name, short: t.short, country: t.country, col: t.col, eng: t.eng, boss: t.boss, real: true, bud: t.bud, car: { p: { fw: t.car + off(1), rw: t.car + off(2), floor: t.car + off(3), chassis: t.car + off(4), susp: t.car + off(5), mech: t.car + off(6) }, rel: Math.round(68 + t.car * .2 + off(7)) }, ops: Math.round(55 + t.car * .36), drivers: t.d.slice(), reserve: null };
@@ -819,6 +845,7 @@ function baseState(slot, diffId, custom) {
   FREE.forEach(r => { const d = mkDriver({ id: r[0], name: r[1], nat: r[2], born: r[3], debut: r[4], a: genAttrs(r[5], r[1]), pot: r[6], scouted: true }); g.drivers[d.id] = d; });
   F2D.forEach((r, i) => { g.drivers['f2_' + i] = mkDriver({ id: 'f2_' + i, name: r[0], nat: r[1], born: r[2], jteam: r[3], a: genAttrs(r[4], r[0]), pot: r[5], series: 'F2' }); });
   F3D.forEach((r, i) => { g.drivers['f3_' + i] = mkDriver({ id: 'f3_' + i, name: r[0], nat: r[1], born: r[2], jteam: r[3], a: genAttrs(r[4], r[0]), pot: r[5], series: 'F3' }); });
+  F1D.forEach(r=>{g.powerUnits[r[0]]=newPowerUnit(r[0],g.year);});
   FACS.forEach(f => g.fac[f.id] = { lvl: 1, up: null });
   return g;
 }
@@ -1235,7 +1262,7 @@ const Store = {
 function validState(g) { return !!g && g.v === VERSION && g.teams && g.drivers && g.teams[g.teamId] && Number.isFinite(g.money) && Array.isArray(g.ledger) && g.wk && Number.isInteger(g.round) && g.round >= 0 && g.round < NR && g.fac && g.board; }
 function saveGame() { if (!G || G.draft) return { ok: false, msg: 'Nada para salvar.' }; try { G.savedAt = Date.now(); Store.set(SAVE_KEY + G.slot, JSON.stringify(G)); if (fbUser) f1CloudSave(G.slot, G); return { ok: true }; } catch (e) { return { ok: false, msg: 'Não foi possível gravar no armazenamento do navegador (' + (e && e.name || 'erro') + ').' }; } }
 function readSlot(slot) { const raw = Store.get(SAVE_KEY + slot); if (!raw) return { empty: true }; try { const g = JSON.parse(raw); if (!validState(g)) return { bad: true, msg: 'Dados incompatíveis com esta versão do jogo.' }; return { g }; } catch (e) { return { bad: true, msg: 'Dados corrompidos.' }; } }
-function loadGame(slot) { const r = readSlot(slot); if (r.g) { G = r.g; ensureRegulation(); if (!G.calendarEra) G.calendarEra = G.year; if (!G.transferHistory) G.transferHistory = []; applySeason(G.year || 2026, G.calendarEra); return { ok: true }; } return { ok: false, msg: r.empty ? 'Espaço vazio.' : r.msg }; }
+function loadGame(slot) { const r = readSlot(slot); if (r.g) { G = r.g; ensureRegulation(); ensurePowerUnits(); if (!G.calendarEra) G.calendarEra = G.year; if (!G.transferHistory) G.transferHistory = []; applySeason(G.year || 2026, G.calendarEra); return { ok: true }; } return { ok: false, msg: r.empty ? 'Espaço vazio.' : r.msg }; }
 function deleteSlot(slot) { Store.del(SAVE_KEY + slot); try{localStorage.setItem('f1m26_deleted_slot_'+slot,'1');}catch(e){} if(typeof f1CloudDeleteSlot==='function')f1CloudDeleteSlot(slot); }
 
 'use strict';
@@ -1335,6 +1362,24 @@ function wearRate(S, c) {
 }
 function consume(S, c, dp, dt, k) {
   c.wear += wearRate(S, c) * dp * k;
+  if(S.type==='R'&&c.pu&&dp>0){
+    const yr=G.year||YEAR0,range=powerUnitWearRange(yr),parts=POWER_UNIT_PARTS[powerUnitEra(yr)];
+    if(c.pu.era!==powerUnitEra(yr)){c.pu=newPowerUnit(c.id,yr);}
+    parts.forEach(part=>{
+      const state=c.pu.parts[part.id]||(c.pu.parts[part.id]={wear:0,failures:0,condition:100});
+      const rate=c.pu.rates[part.id]||(c.pu.rates[part.id]=range[0]+(range[1]-range[0])*hash01(strHash(c.id+part.id),yr,G.round));
+      state.wear=Math.max(0,state.wear+rate*dp/Math.max(1,S.laps));
+      state.condition=clamp(100-state.wear*100,0,100);
+      const risk=engineFailureRisk(yr,state.wear)*dp/Math.max(1,S.laps);
+      if(c.st==='run'&&S.rng()<risk){
+        state.failures=(state.failures||0)+1;state.wear=Math.max(state.wear,.46);state.condition=clamp(100-state.wear*100,0,100);
+        retire(S,c,'Falha: '+part.name);
+        if(c.isP)ev(S,c.name+': falha em '+part.name+'. O componente precisará ser substituído.','bad');
+      }
+    });
+    const avg=parts.reduce((sum,p)=>sum+(c.pu.parts[p.id]?.wear||0),0)/parts.length;
+    c.enginePenalty=avg>=.30?Math.min(.12,(avg-.30)*.22):0;
+  }
   if (S.type === 'R') c.fuel -= S.fuelLap * c.cons * FUELM[c.fm].c * PACE[c.pace].f * (S.sc ? .45 : 1) * dp;
   if (isKers2012() && S.type === 'R') {
     c.kersCharge = clamp(c.kersCharge == null ? 10 : c.kersCharge,0,10);
@@ -1368,12 +1413,12 @@ function pickDry(S, c, left) {
 
 /* ---------- criação ---------- */
 function mkCar(S, d, t, slot, i) {
-  const E = ENGINES[t.eng], isP = G.mode === 'drivercareer' ? d.id === G.playerDriverId : t.id === G.teamId, ops = teamOps(t), a = {}; for (const k in d.a) a[k] = d.a[k];
-  return { id: d.id, name: lastName(d.name), full: d.name, short: shortName(d.name), tid: t.id, col: t.col, isP, slot, a, carR: carRating(t, S.ci), rel: (t.car.rel + E.rel) / 2, cons: E.cons, crew: ops.crew, strat: ops.strat, kersCharge: 10, kersOn: false, setup: isP ? (G.wk.setup[d.id] || 0) : ops.setupAI, tdata: isP ? (G.wk.tyre[d.id] || 0) : ops.setupAI * .9, dist: 0, lap: 0, st: 'garage', ph: '', ty: 'M', wear: 0, tt: 80, age: 0, fuel: 0, fm: 1, ers: 80, em: 1, pace: 2, stance: '', noise: 0, pend: 0, last: 0, best: 0, lapStart: 0, stops: 0, plan: [], used: [], stints: [], auto: !isP, held: false, pitT: 0, nextOut: 0, readyAt: 0, runLeft: 0, lapsDone: 0, pen: 0, pos: i + 1, grid: i + 1, why: '', prog: 'bal', selTy: 'S', selLaps: 3, pitSel: 'M', pitReq: false, passes: 0, ord: i, elim: 0, q: [0, 0, 0], finT: 0, lastPit: 0 };
+  const E = ENGINES[t.eng], isP = G.mode === 'drivercareer' ? d.id === G.playerDriverId : t.id === G.teamId, ops = teamOps(t), a = {}; for (const k in d.a) a[k] = d.a[k]; ensurePowerUnits(); const pu=JSON.parse(JSON.stringify(G.powerUnits[d.id]||newPowerUnit(d.id,G.year))); pu.rates=pu.rates||{};
+  return { id: d.id, name: lastName(d.name), full: d.name, short: shortName(d.name), tid: t.id, col: t.col, isP, slot, a, pu, carR: carRating(t, S.ci), rel: (t.car.rel + E.rel) / 2, cons: E.cons, crew: ops.crew, strat: ops.strat, kersCharge: 10, kersOn: false, setup: isP ? (G.wk.setup[d.id] || 0) : ops.setupAI, tdata: isP ? (G.wk.tyre[d.id] || 0) : ops.setupAI * .9, dist: 0, lap: 0, st: 'garage', ph: '', ty: 'M', wear: 0, tt: 80, age: 0, fuel: 0, fm: 1, ers: 80, em: 1, pace: 2, stance: '', noise: 0, pend: 0, last: 0, best: 0, lapStart: 0, stops: 0, plan: [], used: [], stints: [], auto: !isP, held: false, pitT: 0, nextOut: 0, readyAt: 0, runLeft: 0, lapsDone: 0, pen: 0, pos: i + 1, grid: i + 1, why: '', prog: 'bal', selTy: 'S', selLaps: 3, pitSel: 'M', pitReq: false, passes: 0, ord: i, elim: 0, q: [0, 0, 0], finT: 0, lastPit: 0 };
 }
 function createSession(id) {
   const ci = CIRCUITS[G.round], type = id[0], idx = STAGES.findIndex(s => s.id === id);
-  const S = { id, type, ci, rng: makeRng(G.seed * 31 + G.year * 977 + G.round * 131 + idx * 7919 + 11), t: 0, done: false, ev: [], cars: [], laps: ci.laps, seg: 1, fl: null, sc: 0, scEnd: 0, evo: 0, over: false, dur: type === 'P' ? 1800 : QDUR[0], trk: buildTrack(ci._svgPts || ci.pts), wetEver: false, lead: 0, nFin: 0, finishing: false, order: [], zones: ci.ovt > .6 ? [.06, .45, .78] : ci.ovt > .3 ? [.06, .55] : [.06] };
+  const S = { id, type, ci, rng: makeRng(G.seed * 31 + G.year * 977 + G.round * 131 + idx * 7919 + 11), t: 0, done: false, ev: [], cars: [], laps: ci.laps, seg: 1, fl: null, sc: 0, scEnd: 0, evo: 0, over: false, dur: type === 'P' ? 1800 : QDUR[0], trk: buildTrack(ci.trackPublicationVersion ? ci.pts : (ci._svgPts || ci.pts)), wetEver: false, lead: 0, nFin: 0, finishing: false, order: [], zones: ci.ovt > .6 ? [.06, .45, .78] : ci.ovt > .3 ? [.06, .55] : [.06] };
   const startKey = 'f1m26_start_offset_v2_' + (G.year || YEAR0) + '_' + ci.id, savedStart = localStorage.getItem(startKey);
   S.trk.offset = savedStart === null ? estimateMainStraightOffset(S.trk) : (Number(savedStart) || 0);
   mkWeather(S, idx);
@@ -1564,7 +1609,7 @@ function runToEnd(S) { S.cars.forEach(c => { c.auto = true; }); let n = 0; while
 function completeSession(S) {
   if (S.type === 'P') { G.wk.res[S.id] = S.cars.slice().sort(byBest).map(c => ({ id: c.id, best: c.best, laps: c.lapsDone })); S.cars.forEach(c => { if (c.isP) { G.wk.setup[c.id] = c.setup; G.wk.tyre[c.id] = c.tdata; } }); G.wk.stage++; }
   else if (S.type === 'Q') { G.wk.grid = S.grid.slice(); G.wk.res.Q = S.qres; dstat(S.grid[0]).poles++; G.wk.stage++; news('Classificação — ' + S.ci.gp + ': pole de ' + drv(S.grid[0]).name + '.', 'race'); }
-  else { const cls = S.cls || classify(S); G.wk.res.R = cls; applyRace(cls, S.fl); }
+  else { const cls = S.cls || classify(S); G.wk.res.R = cls; S.cars.forEach(syncPowerUnit); applyRace(cls, S.fl); }
 }
 
 'use strict';
