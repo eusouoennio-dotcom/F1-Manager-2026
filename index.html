@@ -327,6 +327,18 @@ button.reference-card:hover{transform:skewX(-2deg) translateY(-7px);border-color
   .cards{display:flex!important;flex-direction:column}
 }
 
+/* Layout do Modo Carreira: piloto controlado e vida dos pneus lado a lado */
+.ses.career-layout{grid-template-columns:minmax(250px,29%) minmax(300px,1fr) minmax(260px,29%);grid-template-rows:auto minmax(260px,1fr) minmax(205px,auto)}
+.ses.career-layout .tower{grid-column:1;grid-row:2}
+.ses.career-layout .mapbox{grid-column:2;grid-row:2}
+.ses.career-layout .bottom{grid-column:3;grid-row:2}
+.ses.career-layout .cards{grid-column:1/3;grid-row:3;display:block!important;overflow:auto!important}
+.ses.career-layout .career-tyres{grid-column:3;grid-row:3;min-height:0}
+.ses.career-layout .career-tyres .body{min-height:0;overflow:auto;padding:4px 8px}
+.ses.career-layout .career-tyres .tyre-life-card{margin:4px 0;padding:7px}
+.ses.career-layout .career-tyres .grid{gap:5px}
+@media(max-width:900px){.ses.career-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(230px,auto) minmax(260px,auto) minmax(210px,auto) auto}.ses.career-layout .tower{grid-column:1;grid-row:2}.ses.career-layout .mapbox{grid-column:2;grid-row:2}.ses.career-layout .bottom{grid-column:1/3;grid-row:3}.ses.career-layout .cards{grid-column:1;grid-row:4}.ses.career-layout .career-tyres{grid-column:2;grid-row:4}}
+@media(max-width:600px){.ses.career-layout{display:flex;flex-direction:column}.ses.career-layout .tower,.ses.career-layout .mapbox,.ses.career-layout .bottom,.ses.career-layout .cards,.ses.career-layout .career-tyres{width:100%;min-height:220px}.ses.career-layout .cards{order:4}.ses.career-layout .career-tyres{order:5}}
 </style>
 
 <script data-goatcounter="https://ennio.goatcounter.com/count"
@@ -2275,13 +2287,14 @@ function cardHtml(S, c, i) {
 function sessionSkeleton() {
   const S = RUN.S, ci = S.ci, T = S.trk, s0 = trackPos(T, 0), s1 = trackPos(T, .012), dx = s1[0] - s0[0], dy = s1[1] - s0[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; const pit = buildPublishedPitLane(T, ci.publishedPit); RUN.pitPath = pit.d; RUN.pit = pit.mid;
   const tabs = S.type === 'R' ? [['ev', 'Eventos'], ['ty', 'Mapa de pneus'], ['nx', 'Próximas voltas'], ['ci', 'Circuito']] : [['ev', 'Eventos'], ['ci', 'Circuito']];
-  return `<div class="ses"><div class="ses-top"><span class="nm">${STAGES.find(s => s.id === S.id).name} · ${esc(ci.gp)}</span><span class="clk" id="clk"></span><span id="flag"></span><span class="sp"></span>
+  return `<div class="ses ${RUN.mine.length===1?'career-layout':''}"><div class="ses-top"><span class="nm">${STAGES.find(s => s.id === S.id).name} · ${esc(ci.gp)}</span><span class="clk" id="clk"></span><span id="flag"></span><span class="sp"></span>
     <div class="spd" id="spd"><button data-a="spd" data-v="0" title="Pausar">❚❚</button>${[1, 2, 4, 6, 8, 16].map(v => `<button data-a="spd" data-v="${v}">${v}x</button>`).join('')}</div><button class="btn sm" data-a="simRest">Simular até o fim</button><button class="btn sm" data-a="quitSes">Sair</button></div>
   <div class="pn tower"><div class="hd"><span id="twh">Classificação</span></div><div class="rows" id="tower"></div></div>
   <div class="pn mapbox"><div class="wx" id="wx"></div><svg viewBox="-3 -2 106 66" id="map" class="session-circuit-map" preserveAspectRatio="xMidYMid meet"><path d="${T.d}" fill="none" stroke="#2b3d5e" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#0e1626" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/><path d="${T.d}" fill="none" stroke="#5d7399" stroke-width=".25" stroke-dasharray="1.2 1.6" stroke-linejoin="round"/><path id="pitLanePath" d="${RUN.pitPath}" fill="none" stroke="#d6a84b" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/><path d="${RUN.pitPath}" fill="none" stroke="#3b2b14" stroke-width=".35" stroke-dasharray="1.2 1.2"/><line id="startFinishLine" x1="${s0[0] - nx * 2.2}" y1="${s0[1] - ny * 2.2}" x2="${s0[0] + nx * 2.2}" y2="${s0[1] + ny * 2.2}" stroke="#fff" stroke-width=".9"/><text id="pitLaneLabel" x="${RUN.pit[0] - nx * 2.3}" y="${RUN.pit[1] - ny * 2.3 - 1}" font-size="2.2" fill="#e6bd68" text-anchor="middle">PIT LANE</text>
     <g id="cars">${S.cars.map(c => `<g id="m_${c.id}" style="display:none"><circle r="${c.isP ? 2 : 1.45}" fill="${c.col}" stroke="${c.isP ? '#fff' : '#060a12'}" stroke-width="${c.isP ? .55 : .35}"/>${c.isP ? `<text y="-2.8" font-size="2.6" font-weight="700" fill="#fff" text-anchor="middle">${c.short}</text>` : ''}</g>`).join('')}</g>
     <text x="50" y="63.4" font-size="1.9" fill="#55657f" text-anchor="middle">Traçado do circuito • carros seguem esta mesma linha</text></svg></div>
   <div class="pn cards" id="cards">${RUN.mine.map((c, i) => cardHtml(S, c, i)).join('')}</div>
+  ${RUN.mine.length===1?'<div class="pn career-tyres" id="careerTyres"><div class="hd">Vida dos pneus · previsão por volta</div><div class="body" id="careerTyreBody"></div></div>':''}
   <div class="pn bottom"><div class="hd" id="btabs">${tabs.map(t => `<button class="btn sm ghost" data-a="stab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div><div class="body" id="btm"></div></div></div>`;
 }
 function drawMap() {
@@ -2298,9 +2311,9 @@ const setW = (id, w, col) => { const e = document.getElementById(id); if (e) { e
 const gp = g => g >= 90 ? '—' : g.toFixed(1) + 's';
 function tyreWearGraph(S,c) {
   const hist=Array.isArray(c.wearHistory)?c.wearHistory:[], currentLap=Math.max(0,c.dist), maxLap=Math.max(1,S.laps);
-  const segments=hist.map((st,idx)=>{const pts=(st.points||[]).slice();if(idx===hist.length-1&&c.st==='run')pts.push({lap:currentLap,wear:clamp(c.wear,0,1)});if(!pts.length)return '';const d=pts.map((p,j)=>((j?'L':'M')+(36+(clamp(p.lap,0,maxLap)/maxLap)*320).toFixed(1)+' '+(116-clamp(p.wear,0,1)*92).toFixed(1))).join(' ');return '<path d="'+d+'" fill="none" stroke="'+TY[st.ty].col+'" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>';}).join('');
-  const pred=clamp(c.wear+wearRate(S,c),0,1)*100,usage=clamp(c.wear,0,1)*100;
-  return '<div class="card" style="margin:8px 0;padding:10px"><div class="row"><b>'+esc(c.full)+'</b><span class="sp"></span><span class="tag">'+TY[c.ty].n+'</span></div><svg viewBox="0 0 370 140" role="img" aria-label="Gráfico de desgaste dos pneus em tempo real" style="width:100%;height:auto;display:block;margin-top:8px"><path d="M36 24V116H356" stroke="#64748b" stroke-width="1" fill="none"/>'+[0,25,50,75,100].map(v=>'<path d="M36 '+(116-v*.92)+'H356" stroke="#526078" stroke-opacity=".35" stroke-dasharray="3 4"/><text x="30" y="'+(119-v*.92)+'" text-anchor="end" fill="#9aa9bd" font-size="8">'+v+'</text>').join('')+segments+'<text x="36" y="132" fill="#9aa9bd" font-size="8">Largada</text><text x="356" y="132" text-anchor="end" fill="#9aa9bd" font-size="8">Volta '+S.laps+'</text></svg><div class="grid g3"><div><span class="small muted">Desgaste atual</span><b>'+Math.round(usage)+'%</b></div><div><span class="small muted">Temperatura</span><b>'+Math.round(c.tt)+' °C</b></div><div><span class="small muted">Projeção próxima volta</span><b>'+Math.round(pred)+'%</b></div></div><p class="small muted">Composto '+TY[c.ty].n+' · '+c.age+' volta(s) neste jogo · gráfico atualizado conforme o carro percorre a pista.</p></div>';
+  const segments=hist.map((st,idx)=>{const pts=(st.points||[]).slice();if(idx===hist.length-1&&c.st==='run')pts.push({lap:currentLap,wear:clamp(c.wear,0,1)});if(!pts.length)return '';const d=pts.map((p,j)=>((j?'L':'M')+(36+(clamp(p.lap,0,maxLap)/maxLap)*320).toFixed(1)+' '+(24+(clamp(p.wear,0,1)*92)).toFixed(1))).join(' ');return '<path d="'+d+'" fill="none" stroke="'+TY[st.ty].col+'" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>';}).join('');
+  const current=clamp(1-c.wear,0,1)*100, next=clamp(1-(c.wear+wearRate(S,c)),0,1)*100;
+  return '<div class="card tyre-life-card" style="margin:8px 0;padding:10px"><div class="row"><b>'+esc(c.full)+'</b><span class="sp"></span><span class="tag">'+TY[c.ty].n+'</span></div><svg viewBox="0 0 370 140" role="img" aria-label="Vida restante dos pneus em porcentagem ao longo das voltas" style="width:100%;height:auto;display:block;margin-top:8px"><path d="M36 24V116H356" stroke="#64748b" stroke-width="1" fill="none"/>'+[0,25,50,75,100].map(v=>'<path d="M36 '+(116-v*.92)+'H356" stroke="#526078" stroke-opacity=".35" stroke-dasharray="3 4"/><text x="30" y="'+(119-v*.92)+'" text-anchor="end" fill="#9aa9bd" font-size="8">'+v+'</text>').join('')+segments+'<circle cx="'+(36+(clamp(currentLap,0,maxLap)/maxLap)*320).toFixed(1)+'" cy="'+(116-current*.92).toFixed(1)+'" r="3.5" fill="'+TY[c.ty].col+'" stroke="#fff" stroke-width="1"/><text x="36" y="132" fill="#9aa9bd" font-size="8">Largada</text><text x="356" y="132" text-anchor="end" fill="#9aa9bd" font-size="8">Volta '+S.laps+'</text></svg><div class="grid g3"><div><span class="small muted">Vida restante</span><b>'+Math.round(current)+'%</b></div><div><span class="small muted">Temperatura</span><b>'+Math.round(c.tt)+' °C</b></div><div><span class="small muted">Após próxima volta</span><b>'+Math.round(next)+'%</b></div></div><p class="small muted">Composto '+TY[c.ty].n+' · '+c.age+' volta(s) neste jogo · projeção baseada no desgaste calculado pela simulação.</p></div>';
 }
 function updateHud() {
   if (!RUN || !$('.ses')) return; const S = RUN.S, R = S.type === 'R', ci = S.ci;
@@ -2353,6 +2366,8 @@ function updateHud() {
       b.classList.toggle('on', on); if (f === 'send') b.disabled = c.st !== 'garage' || S.over || !!c.elim || S.t < c.readyAt; if (f === 'callIn') b.disabled = c.st !== 'run' || c.ph === 'in';
     });
   });
+  const careerTyreBody = document.getElementById('careerTyreBody');
+  if (careerTyreBody && RUN.mine[0]) careerTyreBody.innerHTML = tyreWearGraph(S, RUN.mine[0]);
   // painel inferior
   document.querySelectorAll('#btabs button').forEach(b => b.classList.toggle('on', b.dataset.v === RUN.btab));
   const bt = $('#btm'), tab = RUN.btab; let bh = '';
