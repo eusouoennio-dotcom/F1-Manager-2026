@@ -673,43 +673,61 @@ const TRACK_SVG_URLS={'madring-2026':'https://upload.wikimedia.org/wikipedia/com
 function circuitSvgFile(id,year){if(id==='esp'&&(!HIST_TRACK_SVG_FILES[year]||!HIST_TRACK_SVG_FILES[year][id]))return 'madring-2026';return (HIST_TRACK_SVG_FILES[year]&&HIST_TRACK_SVG_FILES[year][id])||TRACK_SVG_FILES[id]||'';}
 // Usa o mesmo SVG oficial como fonte do desenho e da trajetória dos carros.
 const SVG_TRACK_CACHE = new Map();
+const SVG_SOURCE_CACHE_PREFIX = 'f1m26_svg_source_v2_';
+function cachedTrackSvg(file) {
+  try { return localStorage.getItem(SVG_SOURCE_CACHE_PREFIX + file) || ''; }
+  catch (error) { return ''; }
+}
+function storeTrackSvg(file, source) {
+  try { localStorage.setItem(SVG_SOURCE_CACHE_PREFIX + file, source); }
+  catch (error) { console.warn('Não foi possível guardar o SVG para uso offline:', file, error); }
+}
 async function loadCircuitSvgTrack(ci) {
-  if (!ci || !ci.svgFile) return false;
-  if (ci._svgPts && ci._svgPts.length > 40) return true;
-  let pending = SVG_TRACK_CACHE.get(ci.svgFile);
+  if (!ci || !ci.trackPublicationVersion && !ci.svgFile) return false;
+  if (ci.trackPublicationVersion) return false; // Traçado publicado pelo administrador tem prioridade.
+  if (ci._svgPts && ci._svgPts.length > 40) { ci.pts = ci._svgPts; return true; }
+  const file = ci.svgFile;
+  if (!file) return false;
+  let pending = SVG_TRACK_CACHE.get(file);
   if (!pending) {
-    pending = fetch(TRACK_SVG_URLS[ci.svgFile] || ('https://raw.githubusercontent.com/MisterSix2295/f1-circuits-svg/main/circuits/white-outline/' + ci.svgFile + '.svg'))
-      .then(async response => {
-        if (!response.ok) throw new Error('SVG indisponível: ' + ci.svgFile);
-        const source = await response.text();
-        const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
-        const d = doc.querySelector('path[d]')?.getAttribute('d');
-        if (!d) throw new Error('Caminho SVG não encontrado: ' + ci.svgFile);
-        const ns = 'http://www.w3.org/2000/svg';
-        const svg = document.createElementNS(ns, 'svg');
-        svg.setAttribute('viewBox', '0 0 500 500');
-        svg.setAttribute('width', '500'); svg.setAttribute('height', '500');
-        svg.style.cssText = 'position:fixed;left:-10000px;top:-10000px;width:500px;height:500px;opacity:0;pointer-events:none';
-        const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); svg.appendChild(path);
-        document.body.appendChild(svg);
-        try {
-          const total = path.getTotalLength();
-          if (!Number.isFinite(total) || total <= 0) throw new Error('Comprimento SVG inválido');
-          const raw = [];
-          for (let i = 0; i < 280; i++) { const p = path.getPointAtLength(total * i / 280); raw.push([p.x, p.y]); }
-          const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]);
-          const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-          const scale = Math.min(94 / Math.max(1, maxX - minX), 56 / Math.max(1, maxY - minY));
-          const ox = (100 - (maxX - minX) * scale) / 2, oy = (62 - (maxY - minY) * scale) / 2;
-          // Preserva a ordem original do SVG: inverter os pontos fazia os carros percorrerem todos os circuitos ao contrário.
-          return raw.map(p => [ox + (p[0] - minX) * scale, oy + (p[1] - minY) * scale]);
-        } finally { svg.remove(); }
-      }).catch(error => { console.warn('Falha ao carregar traçado oficial:', error); return null; });
-    SVG_TRACK_CACHE.set(ci.svgFile, pending);
+    pending = (async () => {
+      let source = cachedTrackSvg(file);
+      if (!source) {
+        const response = await fetch(TRACK_SVG_URLS[file] || ('https://raw.githubusercontent.com/MisterSix2295/f1-circuits-svg/main/circuits/white-outline/' + file + '.svg'));
+        if (!response.ok) throw new Error('SVG indisponível: ' + file);
+        source = await response.text();
+        if (!source || !/<svg[\\s>]/i.test(source)) throw new Error('Arquivo SVG inválido: ' + file);
+        storeTrackSvg(file, source);
+      }
+      const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
+      if (doc.querySelector('parsererror')) throw new Error('Não foi possível interpretar o SVG: ' + file);
+      const d = doc.querySelector('path[d]')?.getAttribute('d');
+      if (!d) throw new Error('Caminho SVG não encontrado: ' + file);
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', doc.documentElement.getAttribute('viewBox') || '0 0 500 500');
+      svg.setAttribute('width', '500'); svg.setAttribute('height', '500');
+      svg.style.cssText = 'position:fixed;left:-10000px;top:-10000px;width:500px;height:500px;opacity:0;pointer-events:none';
+      const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d); svg.appendChild(path);
+      document.body.appendChild(svg);
+      try {
+        const total = path.getTotalLength();
+        if (!Number.isFinite(total) || total <= 0) throw new Error('Comprimento SVG inválido: ' + file);
+        const raw = [];
+        for (let i = 0; i < 360; i++) { const p = path.getPointAtLength(total * i / 360); raw.push([p.x, p.y]); }
+        const xs = raw.map(p => p[0]), ys = raw.map(p => p[1]);
+        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+        const scale = Math.min(94 / Math.max(1, maxX - minX), 56 / Math.max(1, maxY - minY));
+        const ox = (100 - (maxX - minX) * scale) / 2, oy = (62 - (maxY - minY) * scale) / 2;
+        return raw.map(p => [ox + (p[0] - minX) * scale, oy + (p[1] - minY) * scale]);
+      } finally { svg.remove(); }
+    })().catch(error => { console.warn('Falha ao carregar traçado oficial:', file, error); return null; });
+    SVG_TRACK_CACHE.set(file, pending);
   }
   const points = await pending;
   if (!points || points.length < 40) return false;
   ci._svgPts = points;
+  ci.pts = points; // O mapa, o modal e a simulação passam a usar a geometria real.
   return true;
 }
 function historicalTeams(y){const h=HIST_SEASONS[y];return h.teams.map(t=>({id:t[0],name:t[1],short:t[2],country:t[3],col:t[4],eng:t[5],boss:'Direção da equipe',car:t[6],bud:t[6]*2.6,d:t[7].slice()}));}
