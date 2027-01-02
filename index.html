@@ -2179,7 +2179,7 @@ function applyPublishedTracks(){
   if(typeof CIRCUITS==='undefined')return;
   CIRCUITS.forEach(c=>{const v=PUBLISHED_TRACKS.get(c.id);if(!v)return;c.pts=v.reverse?v.pts.slice().reverse():v.pts.map(p=>p.slice());c.publishedPit=v.pit.map(p=>p.slice());c.trackPublicationVersion=v.version||1;});
 }
-async async function f1LoadPublishedTracks(){
+async function f1LoadPublishedTracks(){
   if(!fbDb)return;
   try{const snap=await fbDb.collection('circuitPublications').get();PUBLISHED_TRACKS.clear();snap.forEach(doc=>{const v=doc.data();if(Array.isArray(v.pts)&&v.pts.length>=8&&v.pts.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))&&(!v.pit||Array.isArray(v.pit)&&v.pit.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))PUBLISHED_TRACKS.set(doc.id,{pts:v.pts.map(p=>p.slice()),pit:Array.isArray(v.pit)?v.pit.map(p=>p.slice()):[],reverse:!!v.reverse,version:v.version||1});});applyPublishedTracks();if(typeof render==='function')render();}catch(e){console.warn('Falha ao carregar traçados publicados:',e);}
 }
