@@ -2292,7 +2292,8 @@ function endSessionUi() { const S = RUN.S; cancelAnimationFrame(RUN.raf); comple
 /* ===================== AÇÕES ===================== */
 const A = {
   trackEditor(){if(!f1IsAdmin()){toast('Editor exclusivo do administrador.','bad');U.scr='menu';render();return;}U.scr='trackEditor';trackEditorLoad();render();},
-  trackReverse(){TRACK_EDITOR.reverse=!TRACK_EDITOR.reverse;render();setTimeout(trackEditorPreview,0);},\n  trackPreview(){trackEditorPreview();},
+  trackReverse(){TRACK_EDITOR.reverse=!TRACK_EDITOR.reverse;render();setTimeout(trackEditorPreview,0);},
+  trackPreview(){trackEditorPreview();},
   trackSave(){trackEditorSave(false);},
   trackPublish(){trackEditorSave(true);},
   trackLoad(){trackEditorLoad();},
